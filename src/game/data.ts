@@ -1,6 +1,12 @@
 export type Tier = "legendary" | "exceptional" | "verygood" | "okay" | "average";
 
-export type Pos = "GK" | "RB" | "CB" | "LB" | "CDM" | "CM" | "CAM" | "RM" | "LM" | "RW" | "LW" | "ST" | "CF";
+/** Only these positions exist. Every player has 1 or 2, never crossing groups. */
+export type Pos = "GK" | "RB" | "CB" | "LB" | "CDM" | "CM" | "CAM" | "RW" | "LW" | "ST";
+
+export type PosGroup = "GK" | "DEF" | "MID" | "ATT";
+
+export const posGroup = (p: Pos): PosGroup =>
+  p === "GK" ? "GK" : ["LB", "CB", "RB"].includes(p) ? "DEF" : ["CDM", "CM", "CAM"].includes(p) ? "MID" : "ATT";
 
 export interface Player {
   id: string;
