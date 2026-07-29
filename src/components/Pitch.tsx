@@ -1,7 +1,15 @@
 import { SLOTS, type Squad } from "@/game/engine";
 import { Flag } from "@/components/Flag";
 
-export function Pitch({ squad, compact = false }: { squad: Squad; compact?: boolean }) {
+export function Pitch({
+  squad,
+  compact = false,
+  badges,
+}: {
+  squad: Squad;
+  compact?: boolean;
+  badges?: Record<string, string>;
+}) {
   return (
     <div
       className={`relative w-full overflow-hidden rounded-xl border border-border ${compact ? "aspect-[3/4]" : "aspect-[3/4] sm:aspect-[4/5]"}`}
@@ -31,6 +39,9 @@ export function Pitch({ squad, compact = false }: { squad: Squad; compact?: bool
               <div className="mt-1 truncate text-[9px] leading-tight text-foreground/85 sm:text-[10px]">
                 {p.name.split(" ").slice(-1)[0]}
               </div>
+            )}
+            {p && badges?.[p.id] && (
+              <div className="text-[9px] leading-tight sm:text-[11px]">{badges[p.id]}</div>
             )}
           </div>
         );
