@@ -1,24 +1,83 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import stadium from "@/assets/stadium-night.jpg";
+import { TAGLINES } from "@/game/engine";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Eleven for Glory — Overturn the Impossible" },
+      {
+        name: "description",
+        content:
+          "Five goals down after the first leg. Draft one player from eleven iconic teams and chase football's greatest comeback.",
+      },
+      { property: "og:title", content: "Eleven for Glory — Overturn the Impossible" },
+      {
+        property: "og:description",
+        content: "Draft eleven legends. Overturn a 5-0 deficit. Make history under the lights.",
+      },
+    ],
+  }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+function Home() {
+  const [tagline, setTagline] = useState(TAGLINES[0]);
+  useEffect(() => {
+    setTagline(TAGLINES[Math.floor(Math.random() * TAGLINES.length)]);
+  }, []);
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
+    <main className="relative min-h-screen overflow-hidden">
       <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+        src={stadium}
+        alt="Floodlit football stadium at night"
+        width={1920}
+        height={1088}
+        className="absolute inset-0 h-full w-full object-cover"
       />
-    </div>
+      <div className="absolute inset-0" style={{ background: "var(--gradient-night)" }} />
+      <div className="animate-flood pointer-events-none absolute -top-40 left-1/2 h-[70vh] w-[120vw] -translate-x-1/2 bg-[radial-gradient(closest-side,oklch(0.9_0.09_88/22%),transparent)]" />
+
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center px-6 py-20 text-center">
+        <p className="animate-rise text-[11px] uppercase tracking-[0.5em] text-gold-soft/70">
+          Second Leg · Trailing 0–5
+        </p>
+        <h1
+          className="animate-rise text-gradient-gold mt-6 font-display text-5xl font-black leading-[0.95] tracking-tight sm:text-7xl"
+          style={{ animationDelay: "80ms" }}
+        >
+          ELEVEN
+          <br />
+          FOR GLORY
+        </h1>
+        <p
+          className="animate-rise mt-7 max-w-md text-balance text-sm leading-relaxed text-foreground/75 sm:text-base"
+          style={{ animationDelay: "160ms" }}
+        >
+          {tagline}
+        </p>
+
+        <div className="animate-rise mt-12 flex w-full flex-col items-center gap-4" style={{ animationDelay: "240ms" }}>
+          <Link
+            to="/play"
+            className="btn-gold animate-glow w-full max-w-sm rounded-md px-10 py-4 font-display text-sm font-bold uppercase"
+          >
+            Make History
+          </Link>
+          <Link
+            to="/how-to-play"
+            className="btn-ghost-gold rounded-md px-8 py-3 text-[11px] font-medium uppercase"
+          >
+            How To Play
+          </Link>
+        </div>
+
+        <p className="absolute bottom-6 text-[10px] uppercase tracking-[0.35em] text-muted-foreground/60">
+          Version 1.0
+        </p>
+      </div>
+    </main>
   );
 }

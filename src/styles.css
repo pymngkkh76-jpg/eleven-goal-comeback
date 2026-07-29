@@ -62,26 +62,34 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
+  --radius: 0.5rem;
+  --background: oklch(0.16 0.012 260);
+  --foreground: oklch(0.97 0.005 100);
+  --card: oklch(0.21 0.014 262 / 70%);
+  --card-foreground: oklch(0.97 0.005 100);
+  --popover: oklch(0.19 0.014 262);
+  --popover-foreground: oklch(0.97 0.005 100);
+  --primary: oklch(0.82 0.14 85);
+  --primary-foreground: oklch(0.18 0.02 70);
+  --secondary: oklch(0.27 0.016 262);
+  --secondary-foreground: oklch(0.95 0.005 100);
+  --muted: oklch(0.26 0.014 262);
+  --muted-foreground: oklch(0.72 0.012 260);
+  --accent: oklch(0.3 0.03 85);
+  --accent-foreground: oklch(0.9 0.1 85);
+  --destructive: oklch(0.6 0.22 25);
+  --destructive-foreground: oklch(0.98 0.005 100);
+  --border: oklch(0.85 0.09 85 / 18%);
+  --input: oklch(0.85 0.09 85 / 22%);
+  --ring: oklch(0.82 0.14 85);
+  --gold: oklch(0.84 0.14 86);
+  --gold-soft: oklch(0.92 0.09 92);
+  --gradient-gold: linear-gradient(135deg, oklch(0.92 0.09 92), oklch(0.78 0.15 78));
+  --gradient-night: linear-gradient(180deg, oklch(0.14 0.012 260 / 55%), oklch(0.1 0.01 260 / 92%));
+  --shadow-gold: 0 18px 50px -18px oklch(0.82 0.14 85 / 55%);
+  --shadow-deep: 0 24px 60px -24px oklch(0 0 0 / 80%);
+  --font-display: "Cinzel", Georgia, serif;
+  --font-body: "Inter Tight", system-ui, sans-serif;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -140,5 +148,73 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
   }
 }
+
+@theme inline {
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+}
+
+@utility text-gradient-gold {
+  background: var(--gradient-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility btn-gold {
+  background: var(--gradient-gold);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-gold);
+  letter-spacing: 0.18em;
+  transition: transform 0.25s ease, filter 0.25s ease;
+  &:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+  &:disabled {
+    opacity: 0.45;
+    transform: none;
+    filter: grayscale(0.4);
+  }
+}
+
+@utility btn-ghost-gold {
+  border: 1px solid var(--border);
+  color: var(--gold-soft);
+  letter-spacing: 0.18em;
+  transition: background 0.25s ease, border-color 0.25s ease;
+  &:hover {
+    background: oklch(0.85 0.09 85 / 10%);
+    border-color: var(--gold);
+  }
+}
+
+@utility glass-card {
+  background: oklch(0.2 0.014 262 / 62%);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-deep);
+}
+
+@keyframes floodlight {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.85; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(0.82 0.14 85 / 30%); }
+  50% { box-shadow: 0 0 34px 6px oklch(0.82 0.14 85 / 22%); }
+}
+
+@utility animate-flood { animation: floodlight 7s ease-in-out infinite; }
+@utility animate-rise { animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@utility animate-glow { animation: glowPulse 3.2s ease-in-out infinite; }
