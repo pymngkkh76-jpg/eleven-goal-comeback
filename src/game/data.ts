@@ -223,7 +223,7 @@ export const TEAMS: Team[] = RAW.map((t, ti) => ({
       id: `t${ti}p${pi}`,
       name,
       nation,
-      positions: pos.split(",") as Pos[],
+      positions: normalizePositions(name, pos),
       ovr: Number(ovr),
       club: t.club,
       season: t.season,
