@@ -1,25 +1,70 @@
 import { TEAMS, type Player, type Pos, type Team, type Tier } from "./data";
 
-export type SlotId = "GK" | "LB" | "CB1" | "CB2" | "RB" | "CM1" | "CM2" | "CM3" | "LW" | "ST" | "RW";
+export type SlotId =
+  | "GK" | "LB" | "LCB" | "RCB" | "RB" | "LCM" | "CDM" | "RCM" | "LW" | "ST" | "RW";
 
+/** Permanent 4-3-3 Holding. */
 export const SLOTS: { id: SlotId; label: string; accepts: Pos[]; x: number; y: number }[] = [
   { id: "GK", label: "GK", accepts: ["GK"], x: 50, y: 92 },
   { id: "LB", label: "LB", accepts: ["LB"], x: 14, y: 72 },
-  { id: "CB1", label: "CB", accepts: ["CB"], x: 38, y: 76 },
-  { id: "CB2", label: "CB", accepts: ["CB"], x: 62, y: 76 },
+  { id: "LCB", label: "LCB", accepts: ["CB"], x: 38, y: 78 },
+  { id: "RCB", label: "RCB", accepts: ["CB"], x: 62, y: 78 },
   { id: "RB", label: "RB", accepts: ["RB"], x: 86, y: 72 },
-  { id: "CM1", label: "CM", accepts: ["CDM", "CM", "CAM"], x: 26, y: 50 },
-  { id: "CM2", label: "CM", accepts: ["CDM", "CM", "CAM"], x: 50, y: 55 },
-  { id: "CM3", label: "CM", accepts: ["CDM", "CM", "CAM"], x: 74, y: 50 },
-  { id: "LW", label: "LW", accepts: ["LW", "LM", "ST", "CF"], x: 18, y: 25 },
-  { id: "ST", label: "ST", accepts: ["ST", "CF"], x: 50, y: 16 },
-  { id: "RW", label: "RW", accepts: ["RW", "RM", "ST", "CF"], x: 82, y: 25 },
+  { id: "LCM", label: "LCM", accepts: ["CM", "CAM", "CDM"], x: 24, y: 48 },
+  { id: "CDM", label: "CDM", accepts: ["CDM", "CM"], x: 50, y: 60 },
+  { id: "RCM", label: "RCM", accepts: ["CM", "CAM", "CDM"], x: 76, y: 48 },
+  { id: "LW", label: "LW", accepts: ["LW", "ST"], x: 18, y: 24 },
+  { id: "ST", label: "ST", accepts: ["ST", "LW", "RW"], x: 50, y: 15 },
+  { id: "RW", label: "RW", accepts: ["RW", "ST"], x: 82, y: 24 },
 ];
 
 export type Squad = Partial<Record<SlotId, Player>>;
 
+const accepts = (slot: SlotId, p: Player) =>
+  SLOTS.find((s) => s.id === slot)!.accepts.some((a) => p.positions.includes(a));
+
+/** Raw slots a player can occupy in the current squad. */
 export const slotsForPlayer = (p: Player, squad: Squad): SlotId[] =>
-  SLOTS.filter((s) => !squad[s.id] && s.accepts.some((a) => p.positions.includes(a))).map((s) => s.id);
+  SLOTS.filter((s) => !squad[s.id] && accepts(s.id, p)).map((s) => s.id);
+
+/* ---------- draft feasibility (never let the user dead-end) ---------- */
+
+function canFill(teams: Team[], openSlots: SlotId[], usedNames: Set<string>): boolean {
+  if (teams.length !== openSlots.length) return false;
+  const match: Partial<Record<SlotId, number>> = {};
+  const tryTeam = (ti: number, seen: Set<SlotId>): boolean => {
+    for (const slot of openSlots) {
+      if (seen.has(slot)) continue;
+      const ok = teams[ti].players.some((p) => !usedNames.has(p.name) && accepts(slot, p));
+      if (!ok) continue;
+      seen.add(slot);
+      const cur = match[slot];
+      if (cur === undefined || tryTeam(cur, seen)) {
+        match[slot] = ti;
+        return true;
+      }
+    }
+    return false;
+  };
+  for (let i = 0; i < teams.length; i++) if (!tryTeam(i, new Set())) return false;
+  return true;
+}
+
+/** Slots a player may take that still leave a completable XI. */
+export function availableSlots(
+  p: Player,
+  squad: Squad,
+  futureTeams: Team[],
+  usedNames: Set<string>,
+): SlotId[] {
+  if (usedNames.has(p.name)) return [];
+  return slotsForPlayer(p, squad).filter((slot) => {
+    const open = SLOTS.filter((s) => !squad[s.id] && s.id !== slot).map((s) => s.id);
+    const names = new Set(usedNames);
+    names.add(p.name);
+    return canFill(futureTeams, open, names);
+  });
+}
 
 const rnd = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = <T,>(arr: T[]) => [...arr].sort(() => Math.random() - 0.5);
@@ -35,7 +80,7 @@ function pick(pool: Team[], n: number, used: Set<string>) {
   return out;
 }
 
-export function generateDraft(): Team[] {
+function buildDraft(): Team[] {
   const byTier = (t: Tier) => TEAMS.filter((x) => x.tier === t);
   const r = Math.random();
   let counts: { leg: number; exc: number; vg: number };
@@ -58,6 +103,15 @@ export function generateDraft(): Team[] {
   return shuffle(teams);
 }
 
+export function generateDraft(): Team[] {
+  const allSlots = SLOTS.map((s) => s.id);
+  for (let i = 0; i < 60; i++) {
+    const teams = buildDraft();
+    if (canFill(teams, allSlots, new Set())) return teams;
+  }
+  return buildDraft();
+}
+
 /* ---------- ratings ---------- */
 
 export function teamRating(squad: Squad) {
@@ -70,7 +124,6 @@ export function chemistry(squad: Squad) {
   const ps = Object.values(squad) as Player[];
   const counts: Record<string, number> = {};
   ps.forEach((p) => (counts[p.nation] = (counts[p.nation] ?? 0) + 1));
-  // points grow with group size: 2 -> 1, 3 -> 3, 4 -> 6 ...
   let pts = 0;
   Object.values(counts).forEach((c) => (pts += (c * (c - 1)) / 2));
   return Math.max(0, Math.min(100, Math.round((pts / 15) * 100)));
@@ -82,15 +135,15 @@ export function balance(squad: Squad) {
     return ps.length ? ps.reduce((a, p) => a + p.ovr, 0) / ps.length : 0;
   };
   const attack = avg(["LW", "ST", "RW"]);
-  const midfield = avg(["CM1", "CM2", "CM3"]);
-  const defence = avg(["GK", "LB", "CB1", "CB2", "RB"]);
+  const midfield = avg(["LCM", "CDM", "RCM"]);
+  const defence = avg(["GK", "LB", "LCB", "RCB", "RB"]);
   const parts = [attack, midfield, defence];
   const mean = parts.reduce((a, b) => a + b, 0) / 3;
   const spread = Math.max(...parts) - Math.min(...parts);
   const naturalBonus =
     (Object.entries(squad) as [SlotId, Player][]).filter(([id, p]) => {
       const slot = SLOTS.find((s) => s.id === id)!;
-      return p.positions.some((pos) => slot.accepts[0] === pos || slot.accepts.indexOf(pos) === 0);
+      return p.positions.includes(slot.accepts[0]);
     }).length / 11;
   const score = Math.max(0, Math.min(100, (mean - 70) * 3.2 - spread * 2.5 + naturalBonus * 8));
   return { attack, midfield, defence, score };
@@ -108,8 +161,7 @@ export function strengthOf(squad: Squad): Strength {
   const chem = chemistry(squad);
   const bal = balance(squad);
   const ratingScore = Math.max(0, Math.min(100, (rating - 70) * 5));
-  const value =
-    (ratingScore * 0.4 + bal.score * 0.3 + chem * 0.2 + 50 * 0.1) / 100; // momentum handled live
+  const value = (ratingScore * 0.4 + bal.score * 0.3 + chem * 0.2 + 50 * 0.1) / 100;
   return { rating, chem, bal, value: Math.max(0, Math.min(1, value)) };
 }
 
@@ -127,6 +179,20 @@ export interface MatchEvent {
   text: string;
   us: number;
   them: number;
+  playerId?: string;
+}
+
+export interface Contribution {
+  goals: number;
+  assists: number;
+  yellow: number;
+  red: boolean;
+  saves: number;
+}
+
+export interface ScorerLine {
+  name: string;
+  minutes: number[];
 }
 
 export interface MatchResult {
@@ -137,7 +203,9 @@ export interface MatchResult {
   shootout?: { us: number; them: number; won: boolean };
   won: boolean;
   motm: Player;
-  oppScorers: string[];
+  contributions: Record<string, Contribution>;
+  ourScorers: ScorerLine[];
+  oppScorers: ScorerLine[];
 }
 
 const OPPONENTS = [
@@ -154,19 +222,48 @@ const poisson = (lambda: number) => {
   return k - 1;
 };
 
-const pickScorer = (squad: Squad, weightAttack = true) => {
-  const entries = Object.entries(squad) as [SlotId, Player][];
-  const weights = entries.map(([id, p]) => {
-    const attack = ["ST", "LW", "RW"].includes(id) ? 5 : ["CM1", "CM2", "CM3"].includes(id) ? 2.2 : 0.7;
-    return (weightAttack ? attack : 1) * (p.ovr - 60);
-  });
-  const total = weights.reduce((a, b) => a + b, 0);
+const outfield = (squad: Squad) =>
+  (Object.entries(squad) as [SlotId, Player][]).filter(([id]) => id !== "GK");
+
+const weightedPick = (
+  entries: [SlotId, Player][],
+  weight: (id: SlotId, p: Player) => number,
+): Player | null => {
+  if (!entries.length) return null;
+  const ws = entries.map(([id, p]) => Math.max(0.05, weight(id, p)));
+  const total = ws.reduce((a, b) => a + b, 0);
   let r = Math.random() * total;
   for (let i = 0; i < entries.length; i++) {
-    r -= weights[i];
+    r -= ws[i];
     if (r <= 0) return entries[i][1];
   }
-  return entries[0][1];
+  return entries[entries.length - 1][1];
+};
+
+/** Goalscorer — never the keeper in normal play. */
+const pickScorer = (squad: Squad, available: Set<string>) => {
+  const entries = outfield(squad).filter(([, p]) => available.has(p.id));
+  return weightedPick(entries, (id, p) => {
+    const attack = ["ST", "LW", "RW"].includes(id) ? 5 : ["LCM", "RCM"].includes(id) ? 2.2 : id === "CDM" ? 1 : 0.7;
+    return attack * (p.ovr - 60);
+  });
+};
+
+const pickAssist = (squad: Squad, available: Set<string>, scorerId: string) => {
+  const entries = outfield(squad).filter(([, p]) => available.has(p.id) && p.id !== scorerId);
+  return weightedPick(entries, (id, p) => {
+    const creative = ["LW", "RW"].includes(id) ? 4 : ["LCM", "RCM"].includes(id) ? 3.5 : id === "ST" ? 2 : id === "CDM" ? 1.2 : 1;
+    return creative * (p.ovr - 60);
+  });
+};
+
+const pickFouler = (squad: Squad, available: Set<string>, booked: Set<string>) => {
+  const entries = outfield(squad).filter(([, p]) => available.has(p.id));
+  return weightedPick(entries, (id, p) => {
+    const base = id === "CDM" ? 4 : ["LCM", "RCM"].includes(id) ? 3 : ["LB", "RB", "LCB", "RCB"].includes(id) ? 3 : 1;
+    // an already-booked player lives on the edge
+    return base * (booked.has(p.id) ? 2.2 : 1);
+  });
 };
 
 const GOAL_TEXT = [
@@ -177,67 +274,113 @@ const GOAL_TEXT = [
   (n: string) => `Tap-in for ${n} after a scramble in the six-yard box.`,
 ];
 
+const SAVE_TEXT = [
+  (n: string) => `🧤 Incredible save! ${n} claws it out of the top corner.`,
+  (n: string) => `🧤 One-on-one and ${n} stands tall.`,
+  (n: string) => `🧤 World-class reflexes from ${n} at point-blank range.`,
+  (n: string) => `🧤 ${n} climbs and claims the cross under pressure.`,
+];
+
 export function simulateMatch(squad: Squad): MatchResult {
   const s = strengthOf(squad).value;
   const events: MatchEvent[] = [];
   let us = 0, them = 0;
   let momentum = 0;
-  const oppScorers: string[] = [];
-  const scorers: Record<string, number> = {};
+  const oppGoals: Record<string, number[]> = {};
+  const ourGoals: Record<string, number[]> = {};
+  const contributions: Record<string, Contribution> = {};
+  const all = Object.values(squad) as Player[];
+  all.forEach((p) => (contributions[p.id] = { goals: 0, assists: 0, yellow: 0, red: false, saves: 0 }));
+  const gk = squad.GK;
+  const available = new Set(all.map((p) => p.id));
+  const booked = new Set<string>();
 
-  const add = (minute: number, kind: EventKind, icon: string, side: MatchEvent["side"], text: string) => {
-    events.push({ minute, kind, icon, side, text, us, them });
+  const add = (minute: number, kind: EventKind, icon: string, side: MatchEvent["side"], text: string, playerId?: string) => {
+    events.push({ minute, kind, icon, side, text, us, them, playerId });
   };
 
   const runPeriod = (from: number, to: number) => {
     const span = to - from;
-    const usLambda = (0.75 + 1.5 * s) * (span / 90) * (1 + momentum * 0.15);
-    const themLambda = (1.4 - 0.5 * s) * (span / 90) * (1 - momentum * 0.1);
+    const menPenalty = 1 - (all.length - available.size) * 0.18;
+    const usLambda = (0.75 + 1.5 * s) * (span / 90) * (1 + momentum * 0.15) * menPenalty;
+    const themLambda = (1.4 - 0.5 * s) * (span / 90) * (1 - momentum * 0.1) * (2 - menPenalty);
     const minutes = (n: number) =>
       Array.from({ length: n }, () => from + 1 + Math.floor(Math.random() * span)).sort((a, b) => a - b);
 
     const timeline: { m: number; who: "us" | "them" | "card" }[] = [];
     minutes(poisson(usLambda)).forEach((m) => timeline.push({ m, who: "us" }));
     minutes(poisson(themLambda)).forEach((m) => timeline.push({ m, who: "them" }));
-    minutes(Math.random() < 0.75 ? 1 + Math.floor(Math.random() * 2) : 0).forEach((m) =>
+    minutes(Math.random() < 0.85 ? 1 + Math.floor(Math.random() * 3) : 0).forEach((m) =>
       timeline.push({ m, who: "card" }),
     );
     timeline.sort((a, b) => a.m - b.m);
 
     for (const t of timeline) {
       if (t.who === "us") {
-        const p = pickScorer(squad);
-        scorers[p.id] = (scorers[p.id] ?? 0) + 1;
+        const p = pickScorer(squad, available);
+        if (!p) continue;
+        // keeper only ever scores in the dying seconds — and even then, barely
         const roll = Math.random();
         us++;
-        if (roll < 0.08) add(t.m, "pen-goal", "⚽", "us", `${p.name} sends the keeper the wrong way from the spot.`);
-        else if (roll < 0.16) add(t.m, "free-kick", "🎯", "us", `${p.name} curls a free kick over the wall and in!`);
-        else if (roll < 0.26) add(t.m, "long-range", "💥", "us", `${p.name} lets fly from 25 yards — unstoppable!`);
-        else if (roll < 0.31) add(t.m, "own-goal", "🥅", "us", `Disaster for the visitors — a defender turns it into his own net.`);
-        else add(t.m, "goal", "⚽", "us", GOAL_TEXT[Math.floor(Math.random() * GOAL_TEXT.length)](p.name));
+        contributions[p.id].goals++;
+        (ourGoals[p.name] ??= []).push(t.m);
+        const assist = roll > 0.31 && Math.random() < 0.62 ? pickAssist(squad, available, p.id) : null;
+        if (assist) contributions[assist.id].assists++;
+        if (roll < 0.08) add(t.m, "pen-goal", "⚽", "us", `${p.name} sends the keeper the wrong way from the spot.`, p.id);
+        else if (roll < 0.16) add(t.m, "free-kick", "🎯", "us", `${p.name} curls a free kick over the wall and in!`, p.id);
+        else if (roll < 0.26) add(t.m, "long-range", "💥", "us", `${p.name} lets fly from 25 yards — unstoppable!`, p.id);
+        else
+          add(
+            t.m,
+            "goal",
+            "⚽",
+            "us",
+            GOAL_TEXT[Math.floor(Math.random() * GOAL_TEXT.length)](p.name) +
+              (assist ? ` Assist: ${assist.name}.` : ""),
+            p.id,
+          );
         momentum = Math.min(2, momentum + 1);
       } else if (t.who === "them") {
         const roll = Math.random();
-        if (roll < 0.18) { add(t.m, "save", "🧤", "them", `Brilliant save! The keeper keeps the dream alive.`); continue; }
-        if (roll < 0.26) { add(t.m, "post", "🪵", "them", `Off the post — inches from a killer away goal.`); continue; }
-        if (roll < 0.33) { add(t.m, "pen-miss", "❌", "them", `Penalty missed! Dragged wide by the visitors.`); momentum = Math.min(2, momentum + 1); continue; }
-        const name = rnd(OPPONENTS.filter((n) => !oppScorers.includes(n)) || OPPONENTS);
-        oppScorers.push(name);
+        if (roll < 0.24 && gk) {
+          if (contributions[gk.id]) contributions[gk.id].saves++;
+          add(t.m, "save", "🧤", "them", SAVE_TEXT[Math.floor(Math.random() * SAVE_TEXT.length)](gk.name).slice(2).trim(), gk.id);
+          continue;
+        }
+        if (roll < 0.31) { add(t.m, "post", "🪵", "them", `Off the post — inches from a killer away goal.`); continue; }
+        if (roll < 0.37) {
+          if (gk && contributions[gk.id]) contributions[gk.id].saves++;
+          add(t.m, "pen-miss", "❌", "them", gk ? `Penalty saved! ${gk.name} guesses right and keeps the dream alive.` : `Penalty missed!`, gk?.id);
+          momentum = Math.min(2, momentum + 1);
+          continue;
+        }
+        const taken = Object.keys(oppGoals);
+        const pool = OPPONENTS.filter((n) => !taken.includes(n));
+        const name = rnd(pool.length ? pool : OPPONENTS);
         them++;
+        (oppGoals[name] ??= []).push(t.m);
         add(t.m, "goal", "⚽", "them", `${name} silences the crowd with a clinical finish.`);
         momentum = Math.max(-2, momentum - 1);
       } else {
-        const roll = Math.random();
-        if (roll < 0.7) {
-          const p = pickScorer(squad, false);
-          add(t.m, "yellow", "🟨", "us", `${p.name} goes into the book for a cynical challenge.`);
-        } else if (roll < 0.85) {
-          add(t.m, "second-yellow", "🟥", "them", `Second yellow — the visitors are down to ten men!`);
-          momentum = Math.min(2, momentum + 1);
-        } else {
-          const p = pickScorer(squad, false);
-          add(t.m, "red", "🟥", "us", `Straight red for ${p.name}. Ten men chasing a miracle.`);
+        const p = pickFouler(squad, available, booked);
+        if (!p) continue;
+        const straightRed = Math.random() < 0.015;
+        if (straightRed) {
+          available.delete(p.id);
+          contributions[p.id].red = true;
+          add(t.m, "red", "🟥", "us", `Straight red for ${p.name} — a reckless lunge. Ten men chasing a miracle.`, p.id);
+          momentum = Math.max(-2, momentum - 2);
+        } else if (booked.has(p.id)) {
+          available.delete(p.id);
+          booked.delete(p.id);
+          contributions[p.id].yellow++;
+          contributions[p.id].red = true;
+          add(t.m, "second-yellow", "🟨🟥", "us", `Second yellow for ${p.name} — sent off. Down to ten.`, p.id);
           momentum = Math.max(-2, momentum - 1);
+        } else {
+          booked.add(p.id);
+          contributions[p.id].yellow++;
+          add(t.m, "yellow", "🟨", "us", `${p.name} goes into the book for a cynical challenge.`, p.id);
         }
       }
     }
@@ -246,6 +389,15 @@ export function simulateMatch(squad: Squad): MatchResult {
   runPeriod(0, 45);
   add(45, "info", "⏱️", "neutral", "Half time.");
   runPeriod(45, 90);
+
+  // very rare: keeper up for a last-gasp corner
+  if (gk && available.has(gk.id) && us - them === 4 && Math.random() < 0.12) {
+    us++;
+    contributions[gk.id].goals++;
+    (ourGoals[gk.name] ??= []).push(90);
+    add(90, "goal", "⚽", "us", `${gk.name} is up for the corner — and the goalkeeper heads it in! Unbelievable scenes.`, gk.id);
+  }
+
   add(90, "info", "⏱️", "neutral", "Full time in the second leg.");
 
   let extraTime = false;
@@ -269,14 +421,37 @@ export function simulateMatch(squad: Squad): MatchResult {
     }
     while (u === t) { if (Math.random() < conv) u++; if (Math.random() < 0.75) t++; }
     shootout = { us: u, them: t, won: u > t };
+    if (gk) contributions[gk.id].saves += Math.max(0, 5 - t);
   }
 
   const won = agg() > 5 || (shootout ? shootout.won : false);
-  const motmId = Object.entries(scorers).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const all = Object.values(squad) as Player[];
-  const motm = all.find((p) => p.id === motmId) ?? all.slice().sort((a, b) => b.ovr - a.ovr)[0];
+  const motm =
+    all
+      .slice()
+      .sort((a, b) => {
+        const ca = contributions[a.id], cb = contributions[b.id];
+        const score = (c: Contribution, p: Player) =>
+          c.goals * 10 + c.assists * 6 + c.saves * 2.5 - c.yellow - (c.red ? 12 : 0) + p.ovr / 20;
+        return score(cb, b) - score(ca, a);
+      })[0] ?? all[0];
 
-  return { events, us, them, extraTime, shootout, won, motm, oppScorers };
+  const toLines = (rec: Record<string, number[]>): ScorerLine[] =>
+    Object.entries(rec)
+      .map(([name, minutes]) => ({ name, minutes: minutes.slice().sort((a, b) => a - b) }))
+      .sort((a, b) => a.minutes[0] - b.minutes[0]);
+
+  return {
+    events,
+    us,
+    them,
+    extraTime,
+    shootout,
+    won,
+    motm,
+    contributions,
+    ourScorers: toLines(ourGoals),
+    oppScorers: toLines(oppGoals),
+  };
 }
 
 /* ---------- end screen copy ---------- */

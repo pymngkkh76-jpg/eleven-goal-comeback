@@ -18,8 +18,8 @@ export const Route = createFileRoute("/how-to-play")({
 
 const RULES = [
   "11 rounds. 32 iconic teams. Pick one player from each squad.",
-  "Build a balanced 4-3-3.",
-  "Players only fit their natural positions.",
+  "Build a balanced 4-3-3 Holding: LW ST RW · LCM CDM RCM · LB LCB RCB RB · GK.",
+  "Players only fit their natural positions — one or two each, never out of position.",
   "Every choice is final.",
   "Chemistry comes from players sharing the same national team.",
   "Overturn the 5-0 deficit.",
