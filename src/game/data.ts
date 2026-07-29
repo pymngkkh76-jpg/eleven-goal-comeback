@@ -49,6 +49,51 @@ interface RawTeam {
   rows: string[];
 }
 
+/** Legacy/wide labels collapse into the ten canonical positions. */
+const ALIAS: Record<string, Pos> = {
+  GK: "GK", LB: "LB", CB: "CB", RB: "RB",
+  CDM: "CDM", CM: "CM", CAM: "CAM",
+  LW: "LW", RW: "RW", ST: "ST",
+  LM: "LW", RM: "RW", CF: "ST",
+};
+
+/** Season-accurate corrections where the raw label was too generous. */
+const OVERRIDES: Record<string, Pos[]> = {
+  "Andrea Pirlo": ["CDM", "CM"],
+  "Paolo Maldini": ["LB", "CB"],
+  Cafu: ["RB"],
+  "Robert Lewandowski": ["ST"],
+  "Andrés Iniesta": ["CM", "CAM"],
+  "Javier Zanetti": ["RB", "LB"],
+  "Raúl García": ["CM", "CAM"],
+  Lima: ["CM"],
+  Fabinho: ["CDM", "CM"],
+  "Piero Hincapié": ["CB", "LB"],
+  "Jeremie Frimpong": ["RB"],
+  "Juan Foyth": ["RB", "CB"],
+  "Daley Blind": ["CB", "LB"],
+  "Didier Agathe": ["RB"],
+  "Joos Valgaeren": ["CB", "LB"],
+  "William Gallas": ["LB", "CB"],
+  "Siniša Mihajlović": ["CB", "LB"],
+  "Paolo Negro": ["RB", "CB"],
+  "Dan Burn": ["LB", "CB"],
+};
+
+function normalizePositions(name: string, raw: string): Pos[] {
+  const override = OVERRIDES[name];
+  if (override) return override;
+  const mapped = raw
+    .split(",")
+    .map((p) => ALIAS[p.trim()])
+    .filter(Boolean) as Pos[];
+  const unique = [...new Set(mapped)];
+  if (!unique.length) return ["CM"];
+  if (unique[0] === "GK") return ["GK"];
+  const group = posGroup(unique[0]);
+  return unique.filter((p) => posGroup(p) === group).slice(0, 2);
+}
+
 const RAW: RawTeam[] = [
   { club: "Arsenal", season: "2003/04", tier: "exceptional", rows: [
     "Jens Lehmann|Germany|GK|85", "Lauren|Cameroon|RB|82", "Sol Campbell|England|CB|86",
