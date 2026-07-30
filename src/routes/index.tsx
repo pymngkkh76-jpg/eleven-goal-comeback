@@ -15,7 +15,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Eleven for Glory — Overturn the Impossible" },
       {
         property: "og:description",
-        content: "Draft eleven legends. Overturn a 5-0 deficit. Make history under the lights.",
+        content: "Five goals down after the first leg. Draft one player from eleven iconic teams and chase football's greatest comeback.",
       },
     ],
   }),
