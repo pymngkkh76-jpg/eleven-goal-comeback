@@ -14,7 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      history_entries: {
+        Row: {
+          created_at: string
+          id: string
+          motm_name: string
+          motm_nation: string
+          username: string
+          username_key: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          motm_name: string
+          motm_nation: string
+          username: string
+          username_key?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          motm_name?: string
+          motm_nation?: string
+          username?: string
+          username_key?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
