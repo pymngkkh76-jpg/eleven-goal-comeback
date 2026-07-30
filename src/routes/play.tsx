@@ -4,6 +4,7 @@ import stadium from "@/assets/stadium-night.jpg";
 import { Pitch } from "@/components/Pitch";
 import type { Player, Team } from "@/game/data";
 import { Flag } from "@/components/Flag";
+import { ClaimPlace } from "@/components/ClaimPlace";
 import {
   SLOTS,
   availableSlots,
@@ -381,6 +382,7 @@ function EndScreen({
 }) {
   const copy = useMemo(() => outcomeCopy(result), [result]);
   const [step, setStep] = useState(0);
+  const [claimed, setClaimed] = useState(false);
 
   useEffect(() => {
     if (step >= END_STEPS) return;
@@ -516,12 +518,30 @@ function EndScreen({
 
         {show(END_STEPS) ? (
           <div className="animate-screen mt-10 space-y-3">
+            {result.won && !claimed && (
+              <ClaimPlace
+                motmName={result.motm.name}
+                motmNation={result.motm.nation}
+                onClaimed={() => setClaimed(true)}
+              />
+            )}
+            {result.won && claimed && (
+              <p className="animate-screen pb-2 text-center text-[10px] uppercase tracking-[0.3em] text-gold">
+                Your name is written into history
+              </p>
+            )}
             <button
               onClick={onAgain}
               className="btn-gold w-full rounded-md py-4 font-display text-sm font-bold uppercase"
             >
               Make History Again
             </button>
+            <Link
+              to="/history"
+              className="btn-ghost-gold block rounded-md py-3 text-center text-[11px] font-medium uppercase"
+            >
+              Football History
+            </Link>
             <Link
               to="/"
               className="btn-ghost-gold block rounded-md py-3 text-center text-[11px] font-medium uppercase"
