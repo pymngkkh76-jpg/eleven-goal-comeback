@@ -72,6 +72,12 @@ function Home() {
           >
             How To Play
           </Link>
+          <Link
+            to="/history"
+            className="btn-ghost-gold rounded-md px-8 py-3 text-[11px] font-medium uppercase"
+          >
+            Football History
+          </Link>
         </div>
 
         <p className="absolute bottom-6 text-[10px] uppercase tracking-[0.35em] text-muted-foreground/60">
