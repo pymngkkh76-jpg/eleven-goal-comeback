@@ -87,7 +87,6 @@ const OVERRIDES: Record<string, Pos[]> = {
   "Florian Wirtz": ["CAM"],
   "Marco Reus": ["LW", "CAM"],
   "Wayne Rooney": ["ST"],
-  "Cristiano Ronaldo": ["RW", "LW"],
   "Andrés Iniesta": ["CM", "CAM"],
   "Javier Zanetti": ["RB", "LB"],
   "Raúl García": ["CM", "CAM"],
@@ -146,10 +145,10 @@ const RAW: RawTeam[] = [
     "Jordan Henderson|England|CM|83", "Georginio Wijnaldum|Netherlands|CM|84", "Mohamed Salah|Egypt|RW|90",
     "Roberto Firmino|Brazil|ST,CF|86", "Sadio Mané|Senegal|LW|88" ] },
   { club: "Leicester City", season: "2015/16", tier: "verygood", rows: [
-    "Kasper Schmeichel|Denmark|GK|82", "Danny Simpson|England|RB|76", "Wes Morgan|Jamaica|CB|79",
-    "Robert Huth|Germany|CB|78", "Christian Fuchs|Austria|LB|78", "Riyad Mahrez|Algeria|RW|85",
-    "N'Golo Kanté|France|CDM,CM|81", "Danny Drinkwater|England|CM|79", "Marc Albrighton|England|LM,RM|76",
-    "Jamie Vardy|England|ST|82", "Shinji Okazaki|Japan|ST,CF|77" ] },
+    "Kasper Schmeichel|Denmark|GK|84", "Danny Simpson|England|RB|77", "Wes Morgan|Jamaica|CB|81",
+    "Robert Huth|Germany|CB|80", "Christian Fuchs|Austria|LB|80", "Riyad Mahrez|Algeria|RW|89",
+    "N'Golo Kanté|France|CDM,CM|86", "Danny Drinkwater|England|CM|82", "Marc Albrighton|England|LM,RM|79",
+    "Jamie Vardy|England|ST|87", "Shinji Okazaki|Japan|ST,CF|81" ] },
   { club: "Tottenham Hotspur", season: "2016/17", tier: "verygood", rows: [
     "Hugo Lloris|France|GK|88", "Kyle Walker|England|RB|82", "Toby Alderweireld|Belgium|CB|87",
     "Jan Vertonghen|Belgium|CB|85", "Danny Rose|England|LB|84", "Mousa Dembélé|Belgium|CM|84",
