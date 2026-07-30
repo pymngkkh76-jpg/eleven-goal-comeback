@@ -129,8 +129,11 @@ function Play() {
                     disabled={disabled}
                     onClick={() => setPicking(p)}
                     style={{ animationDelay: `${i * 28}ms` }}
+                    aria-disabled={disabled}
                     className={`glass-card animate-screen flex items-center gap-3 rounded-lg px-3 py-3 text-left transition-all duration-300 ${
-                      disabled ? "opacity-35" : "hover:-translate-y-0.5 hover:border-gold/60 hover:bg-secondary/40"
+                      disabled
+                        ? "pointer-events-none cursor-not-allowed border-border/60 bg-muted/10 opacity-45 shadow-none grayscale [&_*]:!text-muted-foreground"
+                        : "hover:-translate-y-0.5 hover:border-gold/60 hover:bg-secondary/40"
                     }`}
                   >
                     <Flag nation={p.nation} />
