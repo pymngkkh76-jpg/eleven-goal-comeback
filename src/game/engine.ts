@@ -262,7 +262,7 @@ const pickFouler = (squad: Squad, available: Set<string>, booked: Set<string>) =
   return weightedPick(entries, (id, p) => {
     const base = id === "CDM" ? 4 : ["LCM", "RCM"].includes(id) ? 3 : ["LB", "RB", "LCB", "RCB"].includes(id) ? 3 : 1;
     // an already-booked player lives on the edge
-    return base * (booked.has(p.id) ? 2.2 : 1);
+    return base * (booked.has(p.id) ? 1.25 : 1);
   });
 };
 
@@ -294,6 +294,9 @@ export function simulateMatch(squad: Squad): MatchResult {
   const gk = squad.GK;
   const available = new Set(all.map((p) => p.id));
   const booked = new Set<string>();
+  // Discipline budget: sendings off must feel like a genuine turning point.
+  const straightRedAllowed = Math.random() < 0.015; // ~1.5% of matches
+  let redsShown = 0;
 
   const add = (minute: number, kind: EventKind, icon: string, side: MatchEvent["side"], text: string, playerId?: string) => {
     events.push({ minute, kind, icon, side, text, us, them, playerId });
@@ -364,19 +367,24 @@ export function simulateMatch(squad: Squad): MatchResult {
       } else {
         const p = pickFouler(squad, available, booked);
         if (!p) continue;
-        const straightRed = Math.random() < 0.015;
+        const redQuota = redsShown === 0 ? 1 : 0.04; // 2nd red in a match: exceptionally rare
+        const straightRed = straightRedAllowed && redsShown === 0 && Math.random() < 0.35;
         if (straightRed) {
           available.delete(p.id);
           contributions[p.id].red = true;
+          redsShown++;
           add(t.m, "red", "🟥", "us", `Straight red for ${p.name} — a reckless lunge. Ten men chasing a miracle.`, p.id);
           momentum = Math.max(-2, momentum - 2);
-        } else if (booked.has(p.id)) {
+        } else if (booked.has(p.id) && Math.random() < 0.04 * redQuota) {
           available.delete(p.id);
           booked.delete(p.id);
           contributions[p.id].yellow++;
           contributions[p.id].red = true;
+          redsShown++;
           add(t.m, "second-yellow", "🟨🟥", "us", `Second yellow for ${p.name} — sent off. Down to ten.`, p.id);
           momentum = Math.max(-2, momentum - 1);
+        } else if (booked.has(p.id)) {
+          add(t.m, "info", "😬", "us", `${p.name} escapes a second yellow — the referee opts for a final warning.`, p.id);
         } else {
           booked.add(p.id);
           contributions[p.id].yellow++;
