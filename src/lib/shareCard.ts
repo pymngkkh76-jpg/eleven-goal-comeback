@@ -303,7 +303,7 @@ export async function renderShareCard(opts: {
   }
 
   // stats
-  const statY = 1000;
+  const statY = 960;
   text(ctx, "TEAM RATING", leftC, statY, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
   text(ctx, String(rating), leftC, statY + 66, {
     font: display(900, 58),
@@ -334,9 +334,9 @@ export async function renderShareCard(opts: {
   });
 
   const pitchW = 700;
-  const pitchH = 570;
+  const pitchH = 560;
   const pitchX = CX - pitchW / 2;
-  const pitchY = 1160;
+  const pitchY = 1120;
   text(ctx, "STARTING XI · 4-3-3", CX, pitchY - 38, {
     font: body(500, 20),
     fill: GOLD,
