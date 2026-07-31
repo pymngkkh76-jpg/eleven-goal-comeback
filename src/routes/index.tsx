@@ -1,7 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import stadium from "@/assets/stadium-night.jpg";
-import { TAGLINES } from "@/game/engine";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,11 +21,6 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const [tagline, setTagline] = useState(TAGLINES[0]);
-  useEffect(() => {
-    setTagline(TAGLINES[Math.floor(Math.random() * TAGLINES.length)]);
-  }, []);
-
   return (
     <main className="relative min-h-screen overflow-hidden">
       <img
@@ -64,7 +57,7 @@ function Home() {
           className="animate-rise mt-7 max-w-md text-balance text-sm leading-relaxed text-foreground/75 sm:text-base"
           style={{ animationDelay: "160ms" }}
         >
-          {tagline}
+          Every legend began with an impossible night.
         </p>
 
         <div className="animate-rise mt-12 flex w-full flex-col items-center gap-4" style={{ animationDelay: "240ms" }}>
