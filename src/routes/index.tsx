@@ -39,7 +39,7 @@ function Home() {
         </p>
         <div className="w-full max-w-xl">
           <h1
-            className="animate-rise text-gradient-gold mt-7 font-display text-6xl font-black leading-[0.95] tracking-[0.08em] sm:text-8xl sm:tracking-[0.1em]"
+            className="animate-rise text-gradient-gold mt-7 font-display text-[3.1rem] font-black leading-[0.98] tracking-[0.05em] sm:text-8xl sm:tracking-[0.09em]"
             style={{ animationDelay: "80ms" }}
           >
             THE
