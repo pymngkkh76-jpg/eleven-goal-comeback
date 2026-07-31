@@ -1,18 +1,16 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import stadium from "@/assets/stadium-night.jpg";
-import { TAGLINES } from "@/game/engine";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Eleven for Glory — Overturn the Impossible" },
+      { title: "The Comeback — Overturn the Impossible" },
       {
         name: "description",
         content:
           "Five goals down after the first leg. Draft one player from eleven iconic teams and chase football's greatest comeback.",
       },
-      { property: "og:title", content: "Eleven for Glory — Overturn the Impossible" },
+      { property: "og:title", content: "The Comeback — Overturn the Impossible" },
       {
         property: "og:description",
         content: "Five goals down after the first leg. Draft one player from eleven iconic teams and chase football's greatest comeback.",
@@ -23,11 +21,6 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
-  const [tagline, setTagline] = useState(TAGLINES[0]);
-  useEffect(() => {
-    setTagline(TAGLINES[Math.floor(Math.random() * TAGLINES.length)]);
-  }, []);
-
   return (
     <main className="relative min-h-screen overflow-hidden">
       <img
@@ -44,19 +37,27 @@ function Home() {
         <p className="animate-rise text-[11px] uppercase tracking-[0.5em] text-gold-soft/70">
           Second Leg · Trailing 0–5
         </p>
-        <h1
-          className="animate-rise text-gradient-gold mt-6 font-display text-5xl font-black leading-[0.95] tracking-tight sm:text-7xl"
-          style={{ animationDelay: "80ms" }}
-        >
-          ELEVEN
-          <br />
-          FOR GLORY
-        </h1>
+        <div className="w-full max-w-xl">
+          <h1
+            className="animate-rise text-gradient-gold mt-7 font-display text-[3.1rem] font-black leading-[0.98] tracking-[0.05em] sm:text-8xl sm:tracking-[0.09em]"
+            style={{ animationDelay: "80ms" }}
+          >
+            THE
+            <br />
+            COMEBACK
+          </h1>
+          <p
+            className="animate-rise mt-3 pr-1 text-right font-body text-[11px] font-light tracking-[0.14em] text-gold-soft/45"
+            style={{ animationDelay: "200ms" }}
+          >
+            Designed by Loke
+          </p>
+        </div>
         <p
           className="animate-rise mt-7 max-w-md text-balance text-sm leading-relaxed text-foreground/75 sm:text-base"
           style={{ animationDelay: "160ms" }}
         >
-          {tagline}
+          Every legend began with an impossible night.
         </p>
 
         <div className="animate-rise mt-12 flex w-full flex-col items-center gap-4" style={{ animationDelay: "240ms" }}>

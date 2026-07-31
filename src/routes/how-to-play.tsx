@@ -4,12 +4,12 @@ import stadium from "@/assets/stadium-night.jpg";
 export const Route = createFileRoute("/how-to-play")({
   head: () => ({
     meta: [
-      { title: "How To Play — Eleven for Glory" },
+      { title: "How To Play — The Comeback" },
       {
         name: "description",
-        content: "Eleven rounds, 32 iconic teams, one 4-3-3. Learn the rules of Eleven for Glory.",
+        content: "Eleven rounds, 32 iconic teams, one 4-3-3. Learn the rules of The Comeback.",
       },
-      { property: "og:title", content: "How To Play — Eleven for Glory" },
+      { property: "og:title", content: "How To Play — The Comeback" },
       { property: "og:description", content: "Eleven rounds, 32 iconic teams, one impossible comeback." },
     ],
   }),

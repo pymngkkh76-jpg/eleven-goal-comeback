@@ -5,6 +5,7 @@ import { Pitch } from "@/components/Pitch";
 import type { Player, Team } from "@/game/data";
 import { Flag } from "@/components/Flag";
 import { ClaimPlace } from "@/components/ClaimPlace";
+import { ShareResult } from "@/components/ShareResult";
 import {
   SLOTS,
   availableSlots,
@@ -22,12 +23,12 @@ import {
 export const Route = createFileRoute("/play")({
   head: () => ({
     meta: [
-      { title: "The Draft — Eleven for Glory" },
+      { title: "The Draft — The Comeback" },
       {
         name: "description",
         content: "Pick one player from each of eleven iconic squads and chase a 5-0 comeback.",
       },
-      { property: "og:title", content: "The Draft — Eleven for Glory" },
+      { property: "og:title", content: "The Draft — The Comeback" },
       { property: "og:description", content: "Eleven picks. One impossible night." },
     ],
   }),
@@ -536,6 +537,13 @@ function EndScreen({
             >
               Make History Again
             </button>
+            <ShareResult
+              result={result}
+              squad={squad}
+              rating={rating}
+              chem={chem}
+              headline={copy.title}
+            />
             <Link
               to="/history"
               className="btn-ghost-gold block rounded-md py-3 text-center text-[11px] font-medium uppercase"

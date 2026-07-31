@@ -7,12 +7,12 @@ import { fetchHistory, type HistoryEntry } from "@/lib/history";
 export const Route = createFileRoute("/history")({
   head: () => ({
     meta: [
-      { title: "Football History — Eleven for Glory" },
+      { title: "Football History — The Comeback" },
       {
         name: "description",
         content: "The honour roll of everyone who overturned the five-goal deficit and wrote their name into football history.",
       },
-      { property: "og:title", content: "Football History — Eleven for Glory" },
+      { property: "og:title", content: "Football History — The Comeback" },
       { property: "og:description", content: "An honour roll of the few who completed the impossible comeback." },
     ],
   }),
