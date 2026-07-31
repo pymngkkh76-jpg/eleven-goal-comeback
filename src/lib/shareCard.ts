@@ -116,8 +116,8 @@ function drawPitch(
   for (const s of SLOTS) {
     const p = squad[s.id];
     if (!p) continue;
-    const cx = x + (s.x / 100) * w;
-    const cy = y + (s.y / 100) * h;
+    const cx = x + (0.06 + (s.x / 100) * 0.88) * w;
+    const cy = y + (0.05 + (s.y / 100) * 0.84) * h;
     const r = 22;
 
     ctx.save();
@@ -303,7 +303,7 @@ export async function renderShareCard(opts: {
   }
 
   // stats
-  const statY = 1058;
+  const statY = 1000;
   text(ctx, "TEAM RATING", leftC, statY, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
   text(ctx, String(rating), leftC, statY + 66, {
     font: display(900, 58),
@@ -334,10 +334,10 @@ export async function renderShareCard(opts: {
   });
 
   const pitchW = 700;
-  const pitchH = 620;
+  const pitchH = 570;
   const pitchX = CX - pitchW / 2;
-  const pitchY = 1180;
-  text(ctx, "STARTING XI · 4-3-3", CX, pitchY - 34, {
+  const pitchY = 1160;
+  text(ctx, "STARTING XI · 4-3-3", CX, pitchY - 38, {
     font: body(500, 20),
     fill: GOLD,
     align: "center",
@@ -346,7 +346,7 @@ export async function renderShareCard(opts: {
   drawPitch(ctx, pitchX, pitchY, pitchW, pitchH, squad, badges);
 
   // motm
-  text(ctx, `⭐ MAN OF THE MATCH · ${result.motm.name.toUpperCase()}`, CX, pitchY + pitchH + 62, {
+  text(ctx, `⭐ MAN OF THE MATCH · ${result.motm.name.toUpperCase()}`, CX, pitchY + pitchH + 66, {
     font: body(500, 24),
     fill: "rgba(245,243,238,0.9)",
     align: "center",
@@ -354,8 +354,8 @@ export async function renderShareCard(opts: {
   });
 
   // footer
-  rule(ctx, M + 200, SHARE_W - M - 200, SHARE_H - 130, 0.22);
-  text(ctx, "Designed by Loke", CX, SHARE_H - 84, {
+  rule(ctx, M + 200, SHARE_W - M - 200, SHARE_H - 118, 0.22);
+  text(ctx, "Designed by Loke", CX, SHARE_H - 70, {
     font: body(300, 22),
     fill: "rgba(240,207,122,0.45)",
     align: "center",
