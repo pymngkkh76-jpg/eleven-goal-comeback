@@ -22,12 +22,12 @@ import {
 export const Route = createFileRoute("/play")({
   head: () => ({
     meta: [
-      { title: "The Draft — Eleven for Glory" },
+      { title: "The Draft — The Comeback" },
       {
         name: "description",
         content: "Pick one player from each of eleven iconic squads and chase a 5-0 comeback.",
       },
-      { property: "og:title", content: "The Draft — Eleven for Glory" },
+      { property: "og:title", content: "The Draft — The Comeback" },
       { property: "og:description", content: "Eleven picks. One impossible night." },
     ],
   }),
