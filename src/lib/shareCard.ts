@@ -117,7 +117,7 @@ function drawPitch(
     const p = squad[s.id];
     if (!p) continue;
     const cx = x + (0.06 + (s.x / 100) * 0.88) * w;
-    const cy = y + (0.05 + (s.y / 100) * 0.84) * h;
+    const cy = y + (0.045 + (s.y / 100) * 0.90) * h;
     const r = 22;
 
     ctx.save();
