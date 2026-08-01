@@ -129,40 +129,18 @@ export function chemistry(squad: Squad) {
   return Math.max(0, Math.min(100, Math.round((pts / 15) * 100)));
 }
 
-export function balance(squad: Squad) {
-  const avg = (ids: SlotId[]) => {
-    const ps = ids.map((i) => squad[i]).filter(Boolean) as Player[];
-    return ps.length ? ps.reduce((a, p) => a + p.ovr, 0) / ps.length : 0;
-  };
-  const attack = avg(["LW", "ST", "RW"]);
-  const midfield = avg(["LCM", "CDM", "RCM"]);
-  const defence = avg(["GK", "LB", "LCB", "RCB", "RB"]);
-  const parts = [attack, midfield, defence];
-  const mean = parts.reduce((a, b) => a + b, 0) / 3;
-  const spread = Math.max(...parts) - Math.min(...parts);
-  const naturalBonus =
-    (Object.entries(squad) as [SlotId, Player][]).filter(([id, p]) => {
-      const slot = SLOTS.find((s) => s.id === id)!;
-      return p.positions.includes(slot.accepts[0]);
-    }).length / 11;
-  const score = Math.max(0, Math.min(100, (mean - 70) * 3.2 - spread * 2.5 + naturalBonus * 8));
-  return { attack, midfield, defence, score };
-}
-
 export interface Strength {
   rating: number;
   chem: number;
-  bal: ReturnType<typeof balance>;
   value: number; // 0..1
 }
 
 export function strengthOf(squad: Squad): Strength {
   const rating = teamRating(squad);
   const chem = chemistry(squad);
-  const bal = balance(squad);
   const ratingScore = Math.max(0, Math.min(100, (rating - 70) * 5));
-  const value = (ratingScore * 0.4 + bal.score * 0.3 + chem * 0.2 + 50 * 0.1) / 100;
-  return { rating, chem, bal, value: Math.max(0, Math.min(1, value)) };
+  const value = (ratingScore * 0.7 + chem * 0.3) / 100;
+  return { rating, chem, value: Math.max(0, Math.min(1, value)) };
 }
 
 /* ---------- match simulation ---------- */
