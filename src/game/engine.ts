@@ -283,8 +283,8 @@ export function simulateMatch(squad: Squad): MatchResult {
   const runPeriod = (from: number, to: number) => {
     const span = to - from;
     const menPenalty = 1 - (all.length - available.size) * 0.18;
-    const usLambda = (0.75 + 1.5 * s) * (span / 90) * (1 + momentum * 0.15) * menPenalty;
-    const themLambda = (1.4 - 0.5 * s) * (span / 90) * (1 - momentum * 0.1) * (2 - menPenalty);
+    const usLambda = (0.7 + 1.3 * s) * (span / 90) * (1 + momentum * 0.15) * menPenalty;
+    const themLambda = (1.45 - 0.45 * s) * (span / 90) * (1 - momentum * 0.1) * (2 - menPenalty);
     const minutes = (n: number) =>
       Array.from({ length: n }, () => from + 1 + Math.floor(Math.random() * span)).sort((a, b) => a - b);
 
