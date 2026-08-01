@@ -215,7 +215,7 @@ const RAW: RawTeam[] = [
     "Edmond Tapsoba|Burkina Faso|CB|82", "Piero Hincapié|Ecuador|CB,LB|81", "Alejandro Grimaldo|Spain|LB|84",
     "Granit Xhaka|Switzerland|CM|85", "Exequiel Palacios|Argentina|CDM|80", "Florian Wirtz|Germany|CAM|89",
     "Victor Boniface|Nigeria|ST|82", "Patrik Schick|Czech Republic|ST|82" ] },
-  { club: "Wolfsburg", season: "2008/09", tier: "verygood", rows: [
+  { club: "Wolfsburg", season: "2008/09", tier: "average", rows: [
     "Diego Benaglio|Switzerland|GK|82", "Sascha Riether|Germany|RB|76", "Ricardo Costa|Portugal|CB|78",
     "Andrea Barzagli|Italy|CB|81", "Marcel Schäfer|Germany|LB|76", "Josué|Brazil|CDM|79",
     "Makoto Hasebe|Japan|CM|76", "Zvjezdan Misimović|Bosnia and Herzegovina|CAM|82", "Christian Gentner|Germany|CM,RM|76",
@@ -245,32 +245,32 @@ const RAW: RawTeam[] = [
     "Ezequiel Garay|Argentina|CB|83", "Siqueira|Brazil|LB|79", "Enzo Pérez|Argentina|CM|82",
     "Nemanja Matić|Serbia|CDM|84", "Nicolás Gaitán|Argentina|LW|84", "Eduardo Salvio|Argentina|RW|82",
     "Rodrigo|Spain|ST|79", "Lima|Brazil|CM,ST|78" ] },
-  { club: "Celtic", season: "2002/03", tier: "average", rows: [
-    "Rab Douglas|Scotland|GK|78", "Didier Agathe|France|RB,RM|75", "Johan Mjällby|Sweden|CB|78",
-    "Bobo Baldé|Guinea|CB|77", "Joos Valgaeren|Belgium|CB,LB|76", "Neil Lennon|Northern Ireland|CDM|77",
-    "Stiliyan Petrov|Bulgaria|CM|79", "Alan Thompson|England|LM,CM|76", "Chris Sutton|England|ST,CF|79",
-    "Henrik Larsson|Sweden|ST|87", "John Hartson|Wales|ST|78" ] },
-  { club: "Galatasaray", season: "1999/00", tier: "average", rows: [
-    "Cláudio Taffarel|Brazil|GK|80", "Capone|Turkey|RB|74", "Gheorghe Popescu|Romania|CB|80",
-    "Bülent Korkmaz|Turkey|CB|79", "Ergün Penbe|Turkey|LB|74", "Suat Kaya|Turkey|CDM|73",
-    "Emre Belözoğlu|Turkey|CM|78", "Okan Buruk|Turkey|RM,RW|78", "Gheorghe Hagi|Romania|CAM|87",
-    "Hakan Şükür|Turkey|ST|84", "Ümit Davala|Turkey|RM,CM|76" ] },
-  { club: "Sevilla", season: "2019/20", tier: "verygood", rows: [
-    "Bono|Morocco|GK|82", "Jesús Navas|Spain|RB|82", "Diego Carlos|Brazil|CB|84",
-    "Jules Koundé|France|CB|82", "Sergio Reguilón|Spain|LB|81", "Fernando|Brazil|CDM|82",
-    "Joan Jordán|Spain|CM|79", "Éver Banega|Argentina|CM,CAM|84", "Suso|Spain|RW|82",
-    "Lucas Ocampos|Argentina|LW,RW|82", "Youssef En-Nesyri|Morocco|ST|79" ] },
-  { club: "Villarreal", season: "2020/21", tier: "okay", rows: [
-    "Gerónimo Rulli|Argentina|GK|82", "Juan Foyth|Argentina|RB,CB|79", "Pau Torres|Spain|CB|83",
-    "Raúl Albiol|Spain|CB|81", "Alfonso Pedraza|Spain|LB|79", "Dani Parejo|Spain|CM|84",
-    "Étienne Capoue|France|CDM|81", "Francis Coquelin|France|CM|78", "Samuel Chukwueze|Nigeria|RW|80",
-    "Gerard Moreno|Spain|ST|84", "Manu Trigueros|Spain|CM,LM|78" ] },
-  { club: "Fiorentina", season: "2022/23", tier: "okay", rows: [
-    "Pietro Terracciano|Italy|GK|79", "Dodô|Brazil|RB|78", "Nikola Milenković|Serbia|CB|82",
-    "Igor|Brazil|CB|79", "Cristiano Biraghi|Italy|LB|79", "Sofyan Amrabat|Morocco|CDM|81",
-    "Giacomo Bonaventura|Italy|CM|79", "Rolando Mandragora|Italy|CM|77", "Nicolás González|Argentina|LW|80",
-    "Luka Jović|Serbia|ST|78", "Jonathan Ikoné|France|RW|78" ] },
-  { club: "Lazio", season: "1999/00", tier: "okay", rows: [
+  { club: "Chelsea", season: "2020/21", tier: "exceptional", rows: [
+    "Édouard Mendy|Senegal|GK|84", "Reece James|England|RB|82", "Thiago Silva|Brazil|CB|85",
+    "Antonio Rüdiger|Germany|CB|84", "Ben Chilwell|England|LB|82", "Jorginho|Italy|CDM|84",
+    "Mateo Kovačić|Croatia|CM|84", "Mason Mount|England|CM,CAM|84", "Timo Werner|Germany|LW,ST|82",
+    "Kai Havertz|Germany|ST|84", "Christian Pulisic|United States|LW,RW|82" ] },
+  { club: "Arsenal", season: "2025/26", tier: "exceptional", rows: [
+    "David Raya|Spain|GK|85", "Jurriën Timber|Netherlands|RB,CB|84", "William Saliba|France|CB|87",
+    "Gabriel Magalhães|Brazil|CB|86", "Riccardo Calafiori|Italy|LB,CB|82", "Martín Zubimendi|Spain|CDM|85",
+    "Declan Rice|England|CM,CDM|87", "Martin Ødegaard|Norway|CAM,CM|87", "Bukayo Saka|England|RW|88",
+    "Viktor Gyökeres|Sweden|ST|85", "Gabriel Martinelli|Brazil|LW|84" ] },
+  { club: "Barcelona", season: "2024/25", tier: "legendary", rows: [
+    "Wojciech Szczęsny|Poland|GK|82", "Jules Koundé|France|RB,CB|85", "Pau Cubarsí|Spain|CB|84",
+    "Iñigo Martínez|Spain|CB|84", "Alejandro Balde|Spain|LB|82", "Frenkie de Jong|Netherlands|CM,CDM|85",
+    "Pedri|Spain|CM,CAM|88", "Dani Olmo|Spain|CAM|84", "Lamine Yamal|Spain|RW|89",
+    "Robert Lewandowski|Poland|ST|88", "Raphinha|Brazil|LW,RW|88" ] },
+  { club: "Real Madrid", season: "2023/24", tier: "legendary", rows: [
+    "Andriy Lunin|Ukraine|GK|81", "Dani Carvajal|Spain|RB|85", "Antonio Rüdiger|Germany|CB|86",
+    "Nacho Fernández|Spain|CB|82", "Ferland Mendy|France|LB|82", "Aurélien Tchouaméni|France|CDM,CM|84",
+    "Toni Kroos|Germany|CM|87", "Federico Valverde|Uruguay|CM|87", "Jude Bellingham|England|CAM,CM|90",
+    "Rodrygo|Brazil|RW,LW|86", "Vinícius Júnior|Brazil|LW|91" ] },
+  { club: "Atlético Madrid", season: "2020/21", tier: "verygood", rows: [
+    "Jan Oblak|Slovenia|GK|91", "Kieran Trippier|England|RB|83", "Stefan Savić|Montenegro|CB|83",
+    "José Giménez|Uruguay|CB|84", "Mario Hermoso|Spain|LB,CB|81", "Marcos Llorente|Spain|CM|85",
+    "Koke|Spain|CM,CAM|84", "Saúl Ñíguez|Spain|CM,CDM|82", "Yannick Carrasco|Belgium|LW|84",
+    "Luis Suárez|Uruguay|ST|87", "Ángel Correa|Argentina|RW,ST|82" ] },
+  { club: "Lazio", season: "1999/00", tier: "average", rows: [
     "Angelo Peruzzi|Italy|GK|84", "Paolo Negro|Italy|RB,CB|78", "Alessandro Nesta|Italy|CB|87",
     "Siniša Mihajlović|Serbia|CB,LB|82", "Giuseppe Pancaro|Italy|LB|78", "Diego Simeone|Argentina|CM|83",
     "Matías Almeyda|Argentina|CDM|80", "Juan Sebastián Verón|Argentina|CM,CAM|88", "Pavel Nedvěd|Czech Republic|LM,CAM|87",
