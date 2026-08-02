@@ -104,6 +104,15 @@ const OVERRIDES: Record<string, Pos[]> = {
   "Siniša Mihajlović": ["CB", "LB"],
   "Paolo Negro": ["RB", "CB"],
   "Dan Burn": ["LB", "CB"],
+  "Neymar Jr": ["LW"],
+  Pelé: ["RW", "ST"],
+  "Diego Maradona": ["LW"],
+  "Johan Cruyff": ["CM", "CAM"],
+  "Juan Román Riquelme": ["CAM", "CM"],
+  "Jay-Jay Okocha": ["CAM", "CM"],
+  "Ricardo Quaresma": ["RW"],
+  Robinho: ["LW"],
+  "Dimitar Berbatov": ["ST"],
 };
 
 function normalizePositions(name: string, raw: string): Pos[] {
