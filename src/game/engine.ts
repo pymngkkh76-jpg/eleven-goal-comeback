@@ -138,7 +138,9 @@ export interface Strength {
 export function strengthOf(squad: Squad): Strength {
   const rating = teamRating(squad);
   const chem = chemistry(squad);
-  const ratingScore = Math.max(0, Math.min(100, (rating - 70) * 5));
+  // Calibrated on real drafts: 82 = weak, 84-85 = average, 86-87 = excellent,
+  // 88 = elite, 89+ = near-mythical. Anything below 80 is off the scale.
+  const ratingScore = Math.max(0, Math.min(100, ((rating - 80) / 9) * 100));
   const value = (ratingScore * 0.7 + chem * 0.3) / 100;
   return { rating, chem, value: Math.max(0, Math.min(1, value)) };
 }
@@ -283,8 +285,8 @@ export function simulateMatch(squad: Squad): MatchResult {
   const runPeriod = (from: number, to: number) => {
     const span = to - from;
     const menPenalty = 1 - (all.length - available.size) * 0.18;
-    const usLambda = (0.7 + 1.3 * s) * (span / 90) * (1 + momentum * 0.15) * menPenalty;
-    const themLambda = (1.45 - 0.45 * s) * (span / 90) * (1 - momentum * 0.1) * (2 - menPenalty);
+    const usLambda = (0.3 + 3.05 * s) * (span / 90) * (1 + momentum * 0.15) * menPenalty;
+    const themLambda = (3.6 - 2.4 * s) * (span / 90) * (1 - momentum * 0.1) * (2 - menPenalty);
     const minutes = (n: number) =>
       Array.from({ length: n }, () => from + 1 + Math.floor(Math.random() * span)).sort((a, b) => a - b);
 
