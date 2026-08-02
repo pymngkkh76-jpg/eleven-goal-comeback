@@ -6,6 +6,8 @@ import type { Player, Team } from "@/game/data";
 import { Flag } from "@/components/Flag";
 import { ClaimPlace } from "@/components/ClaimPlace";
 import { ShareResult } from "@/components/ShareResult";
+import { LegendMeter } from "@/components/LegendMeter";
+import { recordDraft } from "@/lib/draftAnalytics";
 import {
   SLOTS,
   availableSlots,
@@ -83,6 +85,24 @@ function Play() {
     () => new Set((Object.values(squad) as Player[]).map((p) => p.name)),
     [squad],
   );
+
+  const loggedRef = useRef(false);
+  useEffect(() => {
+    loggedRef.current = false;
+  }, [gameKey]);
+  useEffect(() => {
+    if (phase !== "review" || loggedRef.current || !teams) return;
+    loggedRef.current = true;
+    const count = (t: string) => teams.filter((x) => x.tier === t).length;
+    recordDraft({
+      rating: strength.rating,
+      chem: strength.chem,
+      legendary: count("legendary"),
+      exceptional: count("exceptional"),
+      verygood: count("verygood"),
+      okayAverage: count("okay") + count("average"),
+    });
+  }, [phase, teams, strength]);
 
   if (!teams) {
     return <Shell><p className="text-sm text-muted-foreground">Preparing the draft…</p></Shell>;
@@ -211,6 +231,9 @@ function Play() {
           <div className="animate-screen mt-6 grid grid-cols-2 gap-3" style={{ animationDelay: "300ms" }}>
             <Stat label="Team Rating" value={strength.rating} />
             <Stat label="Chemistry" value={strength.chem} />
+          </div>
+          <div className="animate-screen" style={{ animationDelay: "380ms" }}>
+            <LegendMeter rating={strength.rating} chem={strength.chem} />
           </div>
           <div className="mt-4 space-y-2">
             {(Object.entries(squad) as [SlotId, Player][])
