@@ -225,11 +225,11 @@ const RAW: RawTeam[] = [
     "Edmond Tapsoba|Burkina Faso|CB|82", "Piero Hincapié|Ecuador|CB,LB|81", "Alejandro Grimaldo|Spain|LB|84",
     "Granit Xhaka|Switzerland|CM|85", "Exequiel Palacios|Argentina|CDM|80", "Florian Wirtz|Germany|CAM|89",
     "Victor Boniface|Nigeria|ST|82", "Patrik Schick|Czech Republic|ST|82" ] },
-  { club: "Wolfsburg", season: "2008/09", tier: "average", rows: [
-    "Diego Benaglio|Switzerland|GK|82", "Sascha Riether|Germany|RB|76", "Ricardo Costa|Portugal|CB|78",
-    "Andrea Barzagli|Italy|CB|81", "Marcel Schäfer|Germany|LB|76", "Josué|Brazil|CDM|79",
-    "Makoto Hasebe|Japan|CM|76", "Zvjezdan Misimović|Bosnia and Herzegovina|CAM|82", "Christian Gentner|Germany|CM,RM|76",
-    "Grafite|Brazil|ST|82", "Edin Džeko|Bosnia and Herzegovina|ST|82" ] },
+  { club: "World XI", season: "20th Century", tier: "legendary", rows: [
+    "Lev Yashin|Soviet Union|GK|93", "Cafu|Brazil|RB|92", "Franz Beckenbauer|Germany|CB|94",
+    "Franco Baresi|Italy|CB|93", "Paolo Maldini|Italy|LB,CB|94", "Johan Cruyff|Netherlands|CM,CAM|95",
+    "Zinedine Zidane|France|CM,CAM|94", "Lothar Matthäus|Germany|CM|93", "Pelé|Brazil|RW,ST|95",
+    "Ronaldo Nazário|Brazil|ST|94", "Diego Maradona|Argentina|LW|95" ] },
   { club: "Monaco", season: "2016/17", tier: "verygood", rows: [
     "Danijel Subašić|Croatia|GK|84", "Djibril Sidibé|France|RB|81", "Kamil Glik|Poland|CB|82",
     "Jemerson|Brazil|CB|79", "Benjamin Mendy|France|LB|81", "Fabinho|Brazil|CDM,RB|83",
