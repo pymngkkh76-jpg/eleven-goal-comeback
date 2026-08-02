@@ -39,7 +39,7 @@ const CODES: Record<string, string> = {
   "Bosnia and Herzegovina": "ba", Colombia: "co", Guinea: "gn", "Northern Ireland": "gb-nir",
   Bulgaria: "bg", Romania: "ro", "South Africa": "za", Slovenia: "si", Paraguay: "py",
   "United States": "us", Ukraine: "ua", Montenegro: "me",
-  "Soviet Union": "ru", Colombia2: "co",
+  "Soviet Union": "ru",
 };
 
 export const flagCode = (nation: string) => CODES[nation] ?? "un";
