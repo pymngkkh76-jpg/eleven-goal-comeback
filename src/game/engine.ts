@@ -138,7 +138,9 @@ export interface Strength {
 export function strengthOf(squad: Squad): Strength {
   const rating = teamRating(squad);
   const chem = chemistry(squad);
-  const ratingScore = Math.max(0, Math.min(100, (rating - 70) * 5));
+  // Calibrated on real drafts: 82 = weak, 84-85 = average, 86-87 = excellent,
+  // 88 = elite, 89+ = near-mythical. Anything below 80 is off the scale.
+  const ratingScore = Math.max(0, Math.min(100, ((rating - 80) / 9) * 100));
   const value = (ratingScore * 0.7 + chem * 0.3) / 100;
   return { rating, chem, value: Math.max(0, Math.min(1, value)) };
 }
