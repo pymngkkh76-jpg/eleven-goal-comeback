@@ -364,13 +364,22 @@ export async function renderShareCard(opts: {
   const pitchH = 560;
   const pitchX = CX - pitchW / 2;
   const pitchY = 1120;
-  text(ctx, "STARTING XI · 4-3-3", CX, pitchY - 38, {
+  text(ctx, "YOUR XI", CX, pitchY - 38, {
     font: body(500, 20),
     fill: GOLD,
     align: "center",
     spacing: 8,
   });
-  drawPitch(ctx, pitchX, pitchY, pitchW, pitchH, squad, badges);
+
+  const players = Object.values(squad).filter(Boolean) as Player[];
+  const loaded = await Promise.all(players.map((p) => loadFlag(p.nation)));
+  const flags: Record<string, HTMLImageElement> = {};
+  players.forEach((p, i) => {
+    const img = loaded[i];
+    if (img) flags[p.id] = img;
+  });
+
+  drawPitch(ctx, pitchX, pitchY, pitchW, pitchH, squad, badges, flags);
 
   // motm
   text(ctx, `⭐ MAN OF THE MATCH · ${result.motm.name.toUpperCase()}`, CX, pitchY + pitchH + 66, {
