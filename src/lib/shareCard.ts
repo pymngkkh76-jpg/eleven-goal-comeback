@@ -170,6 +170,16 @@ function drawPitch(
   }
 }
 
+function loadFlag(nation: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = `https://flagcdn.com/w160/${flagCode(nation)}.png`;
+  });
+}
+
 export async function renderShareCard(opts: {
   result: MatchResult;
   squad: Squad;
