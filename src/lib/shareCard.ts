@@ -1,5 +1,5 @@
 import { SLOTS, type MatchResult, type Squad } from "@/game/engine";
-import type { Player } from "@/game/data";
+import { flagCode, type Player } from "@/game/data";
 
 export const SHARE_W = 1080;
 export const SHARE_H = 1920;
@@ -84,6 +84,7 @@ function drawPitch(
   h: number,
   squad: Squad,
   badges: Record<string, string>,
+  flags: Record<string, HTMLImageElement>,
 ) {
   ctx.save();
   roundRect(ctx, x, y, w, h, 26);
@@ -125,12 +126,28 @@ function drawPitch(
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(10,12,14,0.85)";
     ctx.fill();
+    ctx.restore();
+
+    const flag = flags[p.id];
+    if (flag) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
+      ctx.clip();
+      const ar = flag.naturalWidth / flag.naturalHeight || 1.5;
+      const dh = (r - 1) * 2;
+      const dw = dh * ar;
+      ctx.drawImage(flag, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.strokeStyle = "rgba(240,207,122,0.55)";
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.restore();
-
-    text(ctx, s.label, cx, cy + 6, { font: body(600, 16), fill: GOLD, align: "center" });
 
     ctx.save();
     ctx.font = body(500, 20);
