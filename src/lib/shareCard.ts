@@ -1,5 +1,5 @@
 import { SLOTS, type MatchResult, type Squad } from "@/game/engine";
-import type { Player } from "@/game/data";
+import { flagCode, type Player } from "@/game/data";
 
 export const SHARE_W = 1080;
 export const SHARE_H = 1920;
@@ -84,6 +84,7 @@ function drawPitch(
   h: number,
   squad: Squad,
   badges: Record<string, string>,
+  flags: Record<string, HTMLImageElement>,
 ) {
   ctx.save();
   roundRect(ctx, x, y, w, h, 26);
@@ -125,12 +126,28 @@ function drawPitch(
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(10,12,14,0.85)";
     ctx.fill();
+    ctx.restore();
+
+    const flag = flags[p.id];
+    if (flag) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
+      ctx.clip();
+      const ar = flag.naturalWidth / flag.naturalHeight || 1.5;
+      const dh = (r - 1) * 2;
+      const dw = dh * ar;
+      ctx.drawImage(flag, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.strokeStyle = "rgba(240,207,122,0.55)";
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.restore();
-
-    text(ctx, s.label, cx, cy + 6, { font: body(600, 16), fill: GOLD, align: "center" });
 
     ctx.save();
     ctx.font = body(500, 20);
@@ -151,6 +168,16 @@ function drawPitch(
       });
     }
   }
+}
+
+function loadFlag(nation: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = `https://flagcdn.com/w160/${flagCode(nation)}.png`;
+  });
 }
 
 export async function renderShareCard(opts: {
@@ -337,13 +364,22 @@ export async function renderShareCard(opts: {
   const pitchH = 560;
   const pitchX = CX - pitchW / 2;
   const pitchY = 1120;
-  text(ctx, "STARTING XI · 4-3-3", CX, pitchY - 38, {
+  text(ctx, "YOUR XI", CX, pitchY - 38, {
     font: body(500, 20),
     fill: GOLD,
     align: "center",
     spacing: 8,
   });
-  drawPitch(ctx, pitchX, pitchY, pitchW, pitchH, squad, badges);
+
+  const players = Object.values(squad).filter(Boolean) as Player[];
+  const loaded = await Promise.all(players.map((p) => loadFlag(p.nation)));
+  const flags: Record<string, HTMLImageElement> = {};
+  players.forEach((p, i) => {
+    const img = loaded[i];
+    if (img) flags[p.id] = img;
+  });
+
+  drawPitch(ctx, pitchX, pitchY, pitchW, pitchH, squad, badges, flags);
 
   // motm
   text(ctx, `⭐ MAN OF THE MATCH · ${result.motm.name.toUpperCase()}`, CX, pitchY + pitchH + 66, {
