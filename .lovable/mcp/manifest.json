@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "sdk_version": "0.26.1",
+  "path": "/mcp",
+  "auth": {
+    "type": "none"
+  },
+  "mcp": {
+    "server": {
+      "name": "the-comeback",
+      "version": "0.1.0",
+      "title": "The Comeback"
+    },
+    "tools": [
+      {
+        "name": "game_rules",
+        "title": "Game rules",
+        "description": "Explain how The Comeback is played: the deficit, the draft, the formation and the odds.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_teams",
+        "title": "List teams",
+        "description": "List every iconic club/season in The Comeback draft pool with squad size and average rating.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {}
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_team_squad",
+        "title": "Get team squad",
+        "description": "Get the full squad (players, nationalities, positions, ratings) for one club, optionally narrowed by season.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "club": {
+              "type": "string",
+              "minLength": 2,
+              "description": "Club name, e.g. 'Barcelona'. Case-insensitive."
+            },
+            "season": {
+              "type": "string",
+              "description": "Season, e.g. '24/25'."
+            }
+          },
+          "required": [
+            "club"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "search_players",
+        "title": "Search players",
+        "description": "Search the draft pool for players by name, nationality, position or minimum rating.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Partial player name."
+            },
+            "nation": {
+              "type": "string",
+              "description": "Nationality, e.g. 'Brazil'."
+            },
+            "position": {
+              "type": "string",
+              "description": "Position code: GK, RB, CB, LB, CDM, CM, CAM, RW, LW, ST."
+            },
+            "minRating": {
+              "type": "number",
+              "description": "Minimum overall rating."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "hall_of_legends",
+        "title": "Hall of Legends",
+        "description": "Read the public honour roll of players who overturned the deficit, newest first, with their Man of the Match.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "limit": {
+              "type": "number",
+              "description": "How many entries to return (default 25, max 200)."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
