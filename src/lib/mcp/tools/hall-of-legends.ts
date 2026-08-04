@@ -18,7 +18,7 @@ export default defineTool({
       .from("legends")
       .select("legend_name, comeback_count, latest_motm_name, latest_motm_nation")
       .order("comeback_count", { ascending: false })
-      .order("updated_at", { ascending: false })
+      .order("updated_at", { ascending: true })
       .limit(take);
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     const entries = data ?? [];

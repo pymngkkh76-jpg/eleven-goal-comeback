@@ -76,7 +76,8 @@ export async function fetchLegends(): Promise<Legend[]> {
     .from("legends")
     .select("legend_name, comeback_count, latest_motm_name, latest_motm_nation")
     .order("comeback_count", { ascending: false })
-    .order("updated_at", { ascending: false })
+    // Ties: whoever reached that total first stays ahead.
+    .order("updated_at", { ascending: true })
     .limit(200);
   if (error) throw error;
   return data ?? [];

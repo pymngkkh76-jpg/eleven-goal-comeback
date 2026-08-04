@@ -10,12 +10,12 @@ export const SLOTS: { id: SlotId; label: string; accepts: Pos[]; x: number; y: n
   { id: "LCB", label: "LCB", accepts: ["CB"], x: 38, y: 78 },
   { id: "RCB", label: "RCB", accepts: ["CB"], x: 62, y: 78 },
   { id: "RB", label: "RB", accepts: ["RB"], x: 86, y: 72 },
-  { id: "LCM", label: "LCM", accepts: ["CM", "CAM", "CDM"], x: 24, y: 48 },
-  { id: "CDM", label: "CDM", accepts: ["CDM", "CM"], x: 50, y: 60 },
-  { id: "RCM", label: "RCM", accepts: ["CM", "CAM", "CDM"], x: 76, y: 48 },
-  { id: "LW", label: "LW", accepts: ["LW", "ST"], x: 18, y: 24 },
-  { id: "ST", label: "ST", accepts: ["ST", "LW", "RW"], x: 50, y: 15 },
-  { id: "RW", label: "RW", accepts: ["RW", "ST"], x: 82, y: 24 },
+  { id: "LCM", label: "LCM", accepts: ["CM", "CAM"], x: 24, y: 48 },
+  { id: "CDM", label: "CDM", accepts: ["CDM"], x: 50, y: 60 },
+  { id: "RCM", label: "RCM", accepts: ["CM", "CAM"], x: 76, y: 48 },
+  { id: "LW", label: "LW", accepts: ["LW"], x: 18, y: 24 },
+  { id: "ST", label: "ST", accepts: ["ST"], x: 50, y: 15 },
+  { id: "RW", label: "RW", accepts: ["RW"], x: 82, y: 24 },
 ];
 
 export type Squad = Partial<Record<SlotId, Player>>;
