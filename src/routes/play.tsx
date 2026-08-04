@@ -4,7 +4,7 @@ import stadium from "@/assets/stadium-night.jpg";
 import { Pitch } from "@/components/Pitch";
 import type { Player, Team } from "@/game/data";
 import { Flag } from "@/components/Flag";
-import { ClaimPlace } from "@/components/ClaimPlace";
+import { LegendClaim } from "@/components/LegendClaim";
 import { ShareResult } from "@/components/ShareResult";
 import { LegendMeter } from "@/components/LegendMeter";
 import { recordDraft } from "@/lib/draftAnalytics";
@@ -542,18 +542,7 @@ function EndScreen({
 
         {show(END_STEPS) ? (
           <div className="animate-screen mt-10 space-y-3">
-            {result.won && !claimed && (
-              <ClaimPlace
-                motmName={result.motm.name}
-                motmNation={result.motm.nation}
-                onClaimed={() => setClaimed(true)}
-              />
-            )}
-            {result.won && claimed && (
-              <p className="animate-screen pb-2 text-center text-[10px] uppercase tracking-[0.3em] text-gold">
-                Your name is written into history
-              </p>
-            )}
+            {result.won && <LegendClaim motmName={result.motm.name} motmNation={result.motm.nation} />}
             <button
               onClick={onAgain}
               className="btn-gold w-full rounded-md py-4 font-display text-sm font-bold uppercase"
