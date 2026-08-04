@@ -29,6 +29,32 @@ function History() {
       .catch(() => setFailed(true));
   }, []);
 
+  return HistoryView({ entries, failed });
+}
+
+const MEDALS = [
+  { label: "First place", from: "#F7DFA0", to: "#C99A34" },
+  { label: "Second place", from: "#EDEFF3", to: "#9AA3AE" },
+  { label: "Third place", from: "#EBC49A", to: "#A0672F" },
+];
+
+function Medal({ rank }: { rank: number }) {
+  const m = MEDALS[rank];
+  return (
+    <span
+      role="img"
+      aria-label={m.label}
+      title={m.label}
+      className="mx-auto block h-4 w-4 rounded-full ring-1 ring-inset ring-background/50"
+      style={{ background: `linear-gradient(150deg, ${m.from}, ${m.to})` }}
+    />
+  );
+}
+
+function HistoryView({ entries, failed }: { entries: Legend[] | null; failed: boolean }) {
+  {
+  }
+
   return (
     <main className="relative min-h-screen">
       <img
