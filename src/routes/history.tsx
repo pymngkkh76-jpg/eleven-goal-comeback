@@ -55,9 +55,10 @@ function History() {
         <div className="mt-10 space-y-2">
           {entries && entries.length > 0 && (
             <div className="flex items-center gap-3 px-4 pb-1 text-[9px] uppercase tracking-[0.25em] text-muted-foreground/80">
+              <span className="w-6 text-center">#</span>
               <span className="min-w-0 flex-1">Legend</span>
               <span className="w-14 text-center">Comebacks</span>
-              <span className="w-[42%]">Latest MOTM</span>
+              <span className="w-[38%]">Latest MOTM</span>
             </div>
           )}
           {entries === null && !failed && (
@@ -79,13 +80,16 @@ function History() {
               style={{ animationDelay: `${Math.min(i * 45, 800)}ms` }}
               className="animate-event flex items-center gap-3 rounded-lg border border-border/60 bg-background/40 px-4 py-3"
             >
+              <span className="w-6 text-center font-display text-[12px] font-bold text-muted-foreground">
+                {i < 3 ? <Medal rank={i} /> : i + 1}
+              </span>
               <span className="min-w-0 flex-1 truncate font-display text-sm font-bold text-foreground">
                 {e.legend_name}
               </span>
               <span className="w-14 text-center font-display text-sm font-bold text-gold">
                 ×{e.comeback_count}
               </span>
-              <span className="flex w-[42%] items-center gap-2 text-[11px] text-muted-foreground">
+              <span className="flex w-[38%] items-center gap-2 text-[11px] text-muted-foreground">
                 <Flag nation={e.latest_motm_nation} size={16} />
                 <span className="truncate">{e.latest_motm_name}</span>
               </span>
