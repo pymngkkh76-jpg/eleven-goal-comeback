@@ -406,7 +406,6 @@ function EndScreen({
 }) {
   const copy = useMemo(() => outcomeCopy(result), [result]);
   const [step, setStep] = useState(0);
-  const [claimed, setClaimed] = useState(false);
 
   useEffect(() => {
     if (step >= END_STEPS) return;
