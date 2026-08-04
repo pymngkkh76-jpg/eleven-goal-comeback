@@ -29,7 +29,7 @@ function History() {
       .catch(() => setFailed(true));
   }, []);
 
-  return HistoryView({ entries, failed });
+  return <HistoryView entries={entries} failed={failed} />;
 }
 
 const MEDALS = [
@@ -52,9 +52,6 @@ function Medal({ rank }: { rank: number }) {
 }
 
 function HistoryView({ entries, failed }: { entries: Legend[] | null; failed: boolean }) {
-  {
-  }
-
   return (
     <main className="relative min-h-screen">
       <img
