@@ -41,12 +41,56 @@ export type Database = {
         }
         Relationships: []
       }
+      legends: {
+        Row: {
+          comeback_count: number
+          created_at: string
+          device_id: string
+          id: string
+          latest_motm_name: string
+          latest_motm_nation: string
+          legend_name: string
+          legend_name_key: string
+          updated_at: string
+        }
+        Insert: {
+          comeback_count?: number
+          created_at?: string
+          device_id: string
+          id?: string
+          latest_motm_name: string
+          latest_motm_nation: string
+          legend_name: string
+          legend_name_key: string
+          updated_at?: string
+        }
+        Update: {
+          comeback_count?: number
+          created_at?: string
+          device_id?: string
+          id?: string
+          latest_motm_name?: string
+          latest_motm_nation?: string
+          legend_name?: string
+          legend_name_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      record_comeback: {
+        Args: {
+          _device_id: string
+          _legend_name: string
+          _motm_name: string
+          _motm_nation: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
