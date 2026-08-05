@@ -299,6 +299,7 @@ const SAVE_TEXT = [
 
 export function simulateMatch(squad: Squad): MatchResult {
   const s = strengthOf(squad).value;
+  const profile = outcomeProfile(teamScore(squad));
   const events: MatchEvent[] = [];
   let us = 0, them = 0;
   let momentum = 0;
@@ -321,8 +322,10 @@ export function simulateMatch(squad: Squad): MatchResult {
   const runPeriod = (from: number, to: number) => {
     const span = to - from;
     const menPenalty = 1 - (all.length - available.size) * 0.18;
-    const usLambda = (0.3 + 3.05 * s) * (span / 90) * (1 + momentum * 0.15) * menPenalty;
-    const themLambda = (3.6 - 2.4 * s) * (span / 90) * (1 - momentum * 0.1) * (2 - menPenalty);
+    // Goal expectancy comes from the strength band, so the scoreline stays in the
+    // believable range for this XI. Momentum only nudges it inside that range.
+    const usLambda = profile.us * (span / 90) * (1 + momentum * 0.12) * menPenalty;
+    const themLambda = profile.them * (span / 90) * (1 - momentum * 0.08) * (2 - menPenalty);
     const minutes = (n: number) =>
       Array.from({ length: n }, () => from + 1 + Math.floor(Math.random() * span)).sort((a, b) => a - b);
 
