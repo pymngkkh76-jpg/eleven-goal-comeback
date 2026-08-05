@@ -172,9 +172,9 @@ export function teamScore(squad: Squad) {
 const BANDS: { at: number; us: number; them: number }[] = [
   { at: 120, us: 0.7, them: 3.2 },
   { at: 140, us: 1.5, them: 2.6 },
-  { at: 160, us: 2.9, them: 1.9 },
-  { at: 175, us: 4.6, them: 1.35 },
-  { at: 185, us: 6.0, them: 1.0 },
+  { at: 160, us: 2.7, them: 2.0 },
+  { at: 175, us: 4.1, them: 1.5 },
+  { at: 185, us: 5.7, them: 1.1 },
   { at: 200, us: 7.6, them: 0.75 },
 ];
 
