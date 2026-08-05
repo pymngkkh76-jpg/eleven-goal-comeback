@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getLegendName, recordComeback, validateLegendName } from "@/lib/legends";
+import { fetchLegendByDevice, getDeviceId, recordComeback, validateLegendName } from "@/lib/legends";
 
 type Phase = "loading" | "form" | "welcome" | "done";
 
@@ -14,19 +14,22 @@ export function LegendClaim({ motmName, motmNation }: { motmName: string; motmNa
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const existing = getLegendName();
-    if (!existing) {
-      setPhase("form");
-      return;
-    }
-    recordComeback({ motmName, motmNation }).then((res) => {
-      if (res.ok) {
-        setLegend({ name: res.legendName || existing, comebacks: res.comebacks });
-        setPhase("welcome");
-      } else {
-        setPhase("done");
+    // Make sure the device identity exists before anything else.
+    getDeviceId();
+    (async () => {
+      const existing = await fetchLegendByDevice();
+      if (!existing) {
+        setPhase("form");
+        return;
       }
-    });
+      const res = await recordComeback({ motmName, motmNation });
+      if (res.ok) {
+        setLegend({ name: res.legendName || existing.name, comebacks: res.comebacks });
+      } else {
+        setLegend(existing);
+      }
+      setPhase("welcome");
+    })();
   }, [motmName, motmNation]);
 
   const submit = async () => {
