@@ -156,7 +156,18 @@ export function strengthOf(squad: Squad): Strength {
  *   176-185  draws, narrow wins, extra time / penalties common
  *   186-200  mostly successful comebacks, occasional narrow failure
  */
-export const teamScore = (squad: Squad) => teamRating(squad) + chemistry(squad);
+const RAW_FLOOR = 95;   // a careless XI in practice
+const RAW_CEIL = 165;   // near-perfect draft: elite ratings + deep nationality links
+
+/**
+ * Hidden internal strength on the 120-200 scale the bands are defined on,
+ * calibrated to the raw Rating + Chemistry totals real drafts actually reach.
+ */
+export function teamScore(squad: Squad) {
+  const raw = teamRating(squad) + chemistry(squad);
+  const t = (raw - RAW_FLOOR) / (RAW_CEIL - RAW_FLOOR);
+  return Math.round(120 + Math.max(0, Math.min(1, t)) * 80);
+}
 
 const BANDS: { at: number; us: number; them: number }[] = [
   { at: 120, us: 0.7, them: 3.2 },
