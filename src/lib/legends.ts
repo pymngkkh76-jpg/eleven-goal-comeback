@@ -34,8 +34,26 @@ export function getLegendName(): string | null {
   return localStorage.getItem(NAME_KEY);
 }
 
-function setLegendName(name: string) {
+export function setLegendName(name: string) {
+  if (typeof window === "undefined") return;
   localStorage.setItem(NAME_KEY, name);
+}
+
+/**
+ * Identity lives on the device id, not the cached name. Looking the device up in
+ * the record books means a missing/cleared name key can never re-prompt a legend.
+ */
+export async function fetchLegendByDevice(): Promise<{ name: string; comebacks: number } | null> {
+  const deviceId = getDeviceId();
+  if (!deviceId) return null;
+  const { data, error } = await supabase
+    .from("legends")
+    .select("legend_name, comeback_count")
+    .eq("device_id", deviceId)
+    .maybeSingle();
+  if (error || !data) return null;
+  setLegendName(data.legend_name);
+  return { name: data.legend_name, comebacks: data.comeback_count };
 }
 
 export type RecordResult =
