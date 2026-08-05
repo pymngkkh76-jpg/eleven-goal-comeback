@@ -145,6 +145,53 @@ export function strengthOf(squad: Squad): Strength {
   return { rating, chem, value: Math.max(0, Math.min(1, value)) };
 }
 
+/**
+ * Believable-outcome bands. Team score = Team Rating + Chemistry (roughly
+ * 120-200 in practice). The quality of the XI sets the *range* of plausible
+ * scorelines rather than every result being equally likely:
+ *
+ *   120-140  heavy defeats, occasional respectable loss
+ *   141-160  mostly losses, occasional draw
+ *   161-175  close losses and draws, occasional comeback
+ *   176-185  draws, narrow wins, extra time / penalties common
+ *   186-200  mostly successful comebacks, occasional narrow failure
+ */
+const RAW_FLOOR = 95;   // a careless XI in practice
+const RAW_CEIL = 165;   // near-perfect draft: elite ratings + deep nationality links
+
+/**
+ * Hidden internal strength on the 120-200 scale the bands are defined on,
+ * calibrated to the raw Rating + Chemistry totals real drafts actually reach.
+ */
+export function teamScore(squad: Squad) {
+  const raw = teamRating(squad) + chemistry(squad);
+  const t = (raw - RAW_FLOOR) / (RAW_CEIL - RAW_FLOOR);
+  return Math.round(120 + Math.max(0, Math.min(1, t)) * 80);
+}
+
+const BANDS: { at: number; us: number; them: number }[] = [
+  { at: 120, us: 0.7, them: 3.2 },
+  { at: 140, us: 1.5, them: 2.6 },
+  { at: 160, us: 2.7, them: 2.0 },
+  { at: 175, us: 4.1, them: 1.5 },
+  { at: 185, us: 5.7, them: 1.1 },
+  { at: 200, us: 7.6, them: 0.75 },
+];
+
+/** Expected full-match goals for both sides, interpolated across the bands. */
+export function outcomeProfile(score: number): { us: number; them: number } {
+  const s = Math.max(BANDS[0].at, Math.min(BANDS[BANDS.length - 1].at, score));
+  for (let i = 0; i < BANDS.length - 1; i++) {
+    const a = BANDS[i], b = BANDS[i + 1];
+    if (s <= b.at) {
+      const t = (s - a.at) / (b.at - a.at);
+      return { us: a.us + (b.us - a.us) * t, them: a.them + (b.them - a.them) * t };
+    }
+  }
+  const last = BANDS[BANDS.length - 1];
+  return { us: last.us, them: last.them };
+}
+
 /* ---------- match simulation ---------- */
 
 export type EventKind =
@@ -263,6 +310,7 @@ const SAVE_TEXT = [
 
 export function simulateMatch(squad: Squad): MatchResult {
   const s = strengthOf(squad).value;
+  const profile = outcomeProfile(teamScore(squad));
   const events: MatchEvent[] = [];
   let us = 0, them = 0;
   let momentum = 0;
@@ -285,8 +333,10 @@ export function simulateMatch(squad: Squad): MatchResult {
   const runPeriod = (from: number, to: number) => {
     const span = to - from;
     const menPenalty = 1 - (all.length - available.size) * 0.18;
-    const usLambda = (0.3 + 3.05 * s) * (span / 90) * (1 + momentum * 0.15) * menPenalty;
-    const themLambda = (3.6 - 2.4 * s) * (span / 90) * (1 - momentum * 0.1) * (2 - menPenalty);
+    // Goal expectancy comes from the strength band, so the scoreline stays in the
+    // believable range for this XI. Momentum only nudges it inside that range.
+    const usLambda = profile.us * (span / 90) * (1 + momentum * 0.12) * menPenalty;
+    const themLambda = profile.them * (span / 90) * (1 - momentum * 0.08) * (2 - menPenalty);
     const minutes = (n: number) =>
       Array.from({ length: n }, () => from + 1 + Math.floor(Math.random() * span)).sort((a, b) => a - b);
 
