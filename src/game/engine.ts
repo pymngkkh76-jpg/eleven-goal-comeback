@@ -145,6 +145,42 @@ export function strengthOf(squad: Squad): Strength {
   return { rating, chem, value: Math.max(0, Math.min(1, value)) };
 }
 
+/**
+ * Believable-outcome bands. Team score = Team Rating + Chemistry (roughly
+ * 120-200 in practice). The quality of the XI sets the *range* of plausible
+ * scorelines rather than every result being equally likely:
+ *
+ *   120-140  heavy defeats, occasional respectable loss
+ *   141-160  mostly losses, occasional draw
+ *   161-175  close losses and draws, occasional comeback
+ *   176-185  draws, narrow wins, extra time / penalties common
+ *   186-200  mostly successful comebacks, occasional narrow failure
+ */
+export const teamScore = (squad: Squad) => teamRating(squad) + chemistry(squad);
+
+const BANDS: { at: number; us: number; them: number }[] = [
+  { at: 120, us: 0.7, them: 3.2 },
+  { at: 140, us: 1.5, them: 2.6 },
+  { at: 160, us: 2.9, them: 1.9 },
+  { at: 175, us: 4.6, them: 1.35 },
+  { at: 185, us: 6.0, them: 1.0 },
+  { at: 200, us: 7.6, them: 0.75 },
+];
+
+/** Expected full-match goals for both sides, interpolated across the bands. */
+export function outcomeProfile(score: number): { us: number; them: number } {
+  const s = Math.max(BANDS[0].at, Math.min(BANDS[BANDS.length - 1].at, score));
+  for (let i = 0; i < BANDS.length - 1; i++) {
+    const a = BANDS[i], b = BANDS[i + 1];
+    if (s <= b.at) {
+      const t = (s - a.at) / (b.at - a.at);
+      return { us: a.us + (b.us - a.us) * t, them: a.them + (b.them - a.them) * t };
+    }
+  }
+  const last = BANDS[BANDS.length - 1];
+  return { us: last.us, them: last.them };
+}
+
 /* ---------- match simulation ---------- */
 
 export type EventKind =
