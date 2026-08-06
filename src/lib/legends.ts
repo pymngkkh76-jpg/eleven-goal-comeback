@@ -1,10 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
+import { recordComebackServer } from "@/lib/legends.functions";
 
 export type Legend = {
   legend_name: string;
   comeback_count: number;
-  latest_motm_name: string;
-  latest_motm_nation: string;
+  favourite_player_name: string;
+  favourite_player_nation: string;
 };
 
 const DEVICE_KEY = "comeback.device_id";
@@ -25,8 +26,15 @@ export function getDeviceId(): string {
   if (!id) {
     id = crypto.randomUUID();
     localStorage.setItem(DEVICE_KEY, id);
+    console.info("[Legend identity] Created and persisted device ID", id);
+  } else {
+    console.info("[Legend identity] Current device ID", id);
   }
   return id;
+}
+
+export function initializeLegendIdentity(): string {
+  return getDeviceId();
 }
 
 export function getLegendName(): string | null {
@@ -45,13 +53,31 @@ export function setLegendName(name: string) {
  */
 export async function fetchLegendByDevice(): Promise<{ name: string; comebacks: number } | null> {
   const deviceId = getDeviceId();
-  if (!deviceId) return null;
+  console.info("[Legend identity] Looking up leaderboard row", { deviceId });
+  if (!deviceId) {
+    console.warn("[Legend identity] Name prompt reason: no device ID is available");
+    return null;
+  }
   const { data, error } = await supabase
     .from("legends")
     .select("legend_name, comeback_count")
     .eq("device_id", deviceId)
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) {
+    console.error("[Legend identity] Lookup failed; not treating this as a new player", {
+      deviceId,
+      code: error.code,
+      message: error.message,
+    });
+    throw error;
+  }
+  console.info("[Legend identity] Leaderboard row found", Boolean(data));
+  if (!data) {
+    console.info("[Legend identity] Name prompt reason: this persisted device ID has no leaderboard row", {
+      deviceId,
+    });
+    return null;
+  }
   setLegendName(data.legend_name);
   return { name: data.legend_name, comebacks: data.comeback_count };
 }
@@ -65,14 +91,20 @@ export async function recordComeback(input: {
   motmName: string;
   motmNation: string;
 }): Promise<RecordResult> {
-  const { data, error } = await supabase.rpc("record_comeback", {
-    _device_id: getDeviceId(),
-    _legend_name: (input.legendName ?? "").trim(),
-    _motm_name: input.motmName,
-    _motm_nation: input.motmNation,
-  });
-
-  if (error) return { ok: false, message: "Could not reach the record books. Try again." };
+  let data: unknown;
+  try {
+    data = await recordComebackServer({
+      data: {
+        deviceId: getDeviceId(),
+        legendName: (input.legendName ?? "").trim(),
+        motmName: input.motmName,
+        motmNation: input.motmNation,
+      },
+    });
+  } catch (error) {
+    console.error("[Legend identity] Comeback record failed", error);
+    return { ok: false, message: "Could not reach the record books. Try again." };
+  }
 
   const res = (data ?? {}) as {
     status?: string;
@@ -92,7 +124,7 @@ export async function recordComeback(input: {
 export async function fetchLegends(): Promise<Legend[]> {
   const { data, error } = await supabase
     .from("legends")
-    .select("legend_name, comeback_count, latest_motm_name, latest_motm_nation")
+    .select("legend_name, comeback_count, favourite_player_name, favourite_player_nation")
     .order("comeback_count", { ascending: false })
     // Ties: whoever reached that total first stays ahead.
     .order("updated_at", { ascending: true })

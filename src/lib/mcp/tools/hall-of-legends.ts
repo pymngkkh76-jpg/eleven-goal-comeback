@@ -6,7 +6,7 @@ export default defineTool({
   name: "hall_of_legends",
   title: "Hall of Legends",
   description:
-    "Read the public honour roll of legends who overturned the deficit, with their total comeback count and latest Man of the Match.",
+    "Read the public honour roll of legends who overturned the deficit, with their total comeback count and favourite (most frequent) Man of the Match.",
   inputSchema: {
     limit: z.number().optional().describe("How many entries to return (default 25, max 200)."),
   },
@@ -16,7 +16,7 @@ export default defineTool({
     const supabase = supabaseAnon();
     const { data, error } = await supabase
       .from("legends")
-      .select("legend_name, comeback_count, latest_motm_name, latest_motm_nation")
+      .select("legend_name, comeback_count, favourite_player_name, favourite_player_nation")
       .order("comeback_count", { ascending: false })
       .order("updated_at", { ascending: true })
       .limit(take);

@@ -14,6 +14,8 @@ export const Route = createFileRoute("/history")({
       },
       { property: "og:title", content: "Football History — The Comeback" },
       { property: "og:description", content: "An honour roll of the few who completed the impossible comeback." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: History,
@@ -77,11 +79,11 @@ function HistoryView({ entries, failed }: { entries: Legend[] | null; failed: bo
 
         <div className="mt-10 space-y-2">
           {entries && entries.length > 0 && (
-            <div className="flex items-center gap-3 px-4 pb-1 text-[9px] uppercase tracking-[0.25em] text-muted-foreground/80">
-              <span className="w-6 text-center">#</span>
-              <span className="min-w-0 flex-1">Legend</span>
-              <span className="w-14 text-center">Comebacks</span>
-              <span className="w-[38%]">Latest MOTM</span>
+            <div className="grid grid-cols-[1.25rem_minmax(0,0.8fr)_4.25rem_minmax(0,1.2fr)] items-end gap-1.5 px-3 pb-1 text-[7px] uppercase tracking-[0.08em] text-muted-foreground/80 sm:gap-3 sm:px-4 sm:text-[9px] sm:tracking-[0.18em]">
+              <span className="text-center">#</span>
+              <span className="min-w-0">Legend</span>
+              <span className="text-center">Comebacks</span>
+              <span className="min-w-0">Fav Player</span>
             </div>
           )}
           {entries === null && !failed && (
@@ -101,20 +103,20 @@ function HistoryView({ entries, failed }: { entries: Legend[] | null; failed: bo
             <div
               key={e.legend_name}
               style={{ animationDelay: `${Math.min(i * 45, 800)}ms` }}
-              className="animate-event flex items-center gap-3 rounded-lg border border-border/60 bg-background/40 px-4 py-3"
+              className="animate-event grid grid-cols-[1.25rem_minmax(0,0.8fr)_4.25rem_minmax(0,1.2fr)] items-center gap-1.5 rounded-lg border border-border/60 bg-background/40 px-3 py-3 sm:gap-3 sm:px-4"
             >
-              <span className="w-6 text-center font-display text-[12px] font-bold text-muted-foreground">
+              <span className="text-center font-display text-[12px] font-bold text-muted-foreground">
                 {i < 3 ? <Medal rank={i} /> : i + 1}
               </span>
-              <span className="min-w-0 flex-1 truncate font-display text-sm font-bold text-foreground">
+              <span className="min-w-0 truncate font-display text-xs font-bold text-foreground sm:text-sm">
                 {e.legend_name}
               </span>
-              <span className="w-14 text-center font-display text-sm font-bold text-gold">
+              <span className="text-center font-display text-sm font-bold text-gold">
                 ×{e.comeback_count}
               </span>
-              <span className="flex w-[38%] items-center gap-2 text-[11px] text-muted-foreground">
-                <Flag nation={e.latest_motm_nation} size={16} />
-                <span className="truncate">{e.latest_motm_name}</span>
+              <span className="flex min-w-0 items-center gap-1.5 text-[10px] text-muted-foreground sm:gap-2 sm:text-[11px]">
+                <span className="shrink-0"><Flag nation={e.favourite_player_nation} size={16} /></span>
+                <span className="min-w-0 truncate">{e.favourite_player_name}</span>
               </span>
             </div>
           ))}
