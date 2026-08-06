@@ -32,6 +32,8 @@ export const Route = createFileRoute("/play")({
       },
       { property: "og:title", content: "The Draft — The Comeback" },
       { property: "og:description", content: "Eleven picks. One impossible night." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Play,

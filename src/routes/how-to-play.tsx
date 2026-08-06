@@ -11,6 +11,8 @@ export const Route = createFileRoute("/how-to-play")({
       },
       { property: "og:title", content: "How To Play — The Comeback" },
       { property: "og:description", content: "Eleven rounds, 32 iconic teams, one impossible comeback." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Rules,
