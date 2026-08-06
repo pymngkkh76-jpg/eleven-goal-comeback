@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchLegendByDevice, getDeviceId, recordComeback, validateLegendName } from "@/lib/legends";
 
-type Phase = "loading" | "form" | "welcome" | "done";
+type Phase = "loading" | "lookup-error" | "form" | "welcome" | "done";
 
 export function LegendClaim({ motmName, motmNation }: { motmName: string; motmNation: string }) {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -17,7 +17,14 @@ export function LegendClaim({ motmName, motmNation }: { motmName: string; motmNa
     // Make sure the device identity exists before anything else.
     getDeviceId();
     (async () => {
-      const existing = await fetchLegendByDevice();
+      let existing: Awaited<ReturnType<typeof fetchLegendByDevice>>;
+      try {
+        existing = await fetchLegendByDevice();
+      } catch {
+        setError("Could not check the record books. Try again.");
+        setPhase("lookup-error");
+        return;
+      }
       if (!existing) {
         setPhase("form");
         return;
@@ -55,7 +62,9 @@ export function LegendClaim({ motmName, motmNation }: { motmName: string; motmNa
       onClick={(e) => e.stopPropagation()}
       className="glass-card animate-screen mt-10 rounded-xl border-gold/40 p-6 text-center"
     >
-      {phase === "form" ? (
+      {phase === "lookup-error" ? (
+        <p className="text-sm text-destructive">{error}</p>
+      ) : phase === "form" ? (
         <>
           <p className="text-2xl">🏆</p>
           <h2 className="text-gradient-gold mt-2 font-display text-2xl font-black leading-tight">

@@ -111,7 +111,7 @@
       {
         "name": "hall_of_legends",
         "title": "Hall of Legends",
-        "description": "Read the public honour roll of legends who overturned the deficit, with their total comeback count and latest Man of the Match.",
+        "description": "Read the public honour roll of legends who overturned the deficit, with their total comeback count and favourite (most frequent) Man of the Match.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
