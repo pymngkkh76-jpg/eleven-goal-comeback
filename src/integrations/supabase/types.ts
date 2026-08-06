@@ -41,11 +41,48 @@ export type Database = {
         }
         Relationships: []
       }
+      legend_motm_counts: {
+        Row: {
+          appearance_count: number
+          first_recorded_at: string
+          legend_id: string
+          motm_name: string
+          motm_nation: string
+          updated_at: string
+        }
+        Insert: {
+          appearance_count?: number
+          first_recorded_at?: string
+          legend_id: string
+          motm_name: string
+          motm_nation: string
+          updated_at?: string
+        }
+        Update: {
+          appearance_count?: number
+          first_recorded_at?: string
+          legend_id?: string
+          motm_name?: string
+          motm_nation?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "legend_motm_counts_legend_id_fkey"
+            columns: ["legend_id"]
+            isOneToOne: false
+            referencedRelation: "legends"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       legends: {
         Row: {
           comeback_count: number
           created_at: string
           device_id: string
+          favourite_player_name: string
+          favourite_player_nation: string
           id: string
           latest_motm_name: string
           latest_motm_nation: string
@@ -57,6 +94,8 @@ export type Database = {
           comeback_count?: number
           created_at?: string
           device_id: string
+          favourite_player_name: string
+          favourite_player_nation: string
           id?: string
           latest_motm_name: string
           latest_motm_nation: string
@@ -68,6 +107,8 @@ export type Database = {
           comeback_count?: number
           created_at?: string
           device_id?: string
+          favourite_player_name?: string
+          favourite_player_nation?: string
           id?: string
           latest_motm_name?: string
           latest_motm_nation?: string
