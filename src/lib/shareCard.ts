@@ -186,8 +186,9 @@ export async function renderShareCard(opts: {
   rating: number;
   chem: number;
   headline: string;
+  versus?: { you: string; opponent: string };
 }): Promise<Blob> {
-  const { result, squad, rating, chem, headline } = opts;
+  const { result, squad, rating, chem, headline, versus } = opts;
 
   if (typeof document !== "undefined" && document.fonts) {
     await Promise.all([
