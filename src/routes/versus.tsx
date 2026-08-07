@@ -1,0 +1,1038 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Flag } from "@/components/Flag";
+import { Pitch } from "@/components/Pitch";
+import { OpponentRibbon } from "@/components/OpponentRibbon";
+import { ShareResult } from "@/components/ShareResult";
+import { Rating, ScorerList, Section, Shell, Stat, badgeFor } from "@/components/GameUI";
+import type { Player, Team } from "@/game/data";
+import {
+  SLOTS,
+  availableSlots,
+  generateDraft,
+  strengthOf,
+  type MatchEvent,
+  type MatchResult,
+  type SlotId,
+  type Squad,
+} from "@/game/engine";
+import {
+  PLAYER_BY_ID,
+  fromPerspective,
+  seedFrom,
+  simulateVersus,
+  teamById,
+  versusCopy,
+  type Side,
+} from "@/game/versus";
+import {
+  createRoom,
+  fetchPicks,
+  fetchRoom,
+  getDeviceId,
+  getDisplayName,
+  joinRoom,
+  setDisplayName,
+  startDraft,
+  submitPick,
+  subscribeRoom,
+  validateDisplayName,
+  type Pick,
+  type Room,
+} from "@/lib/multiplayer";
+
+export const Route = createFileRoute("/versus")({
+  head: () => ({
+    meta: [
+      { title: "Play vs Enemy — The Comeback" },
+      {
+        name: "description",
+        content:
+          "Draft head-to-head against a friend. Same eleven clubs, ten seconds a pick, one winner.",
+      },
+      { property: "og:title", content: "Play vs Enemy — The Comeback" },
+      {
+        property: "og:description",
+        content: "Same clubs. Ten seconds a pick. Steal his stars and break his chemistry.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: Versus,
+});
+
+const ROUND_SECONDS = 10;
+const REVEAL_MS = 1900;
+
+type Stage = "menu" | "lobby" | "draft" | "review" | "match" | "end";
+
+function squadFrom(picks: Pick[]): Squad {
+  const squad: Squad = {};
+  for (const p of picks) {
+    const player = PLAYER_BY_ID[p.player_id];
+    if (player) squad[p.slot] = player;
+  }
+  return squad;
+}
+
+function Versus() {
+  const [name, setName] = useState("");
+  const [nameSaved, setNameSaved] = useState(false);
+  const [stage, setStage] = useState<Stage>("menu");
+  const [room, setRoom] = useState<Room | null>(null);
+  const [picks, setPicks] = useState<Pick[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [device, setDevice] = useState("");
+
+  useEffect(() => {
+    setDevice(getDeviceId());
+    const saved = getDisplayName();
+    if (saved) {
+      setName(saved);
+      setNameSaved(true);
+    }
+  }, []);
+
+  const refresh = useCallback(async (roomId: string) => {
+    const [r, p] = await Promise.all([fetchRoom(roomId), fetchPicks(roomId)]);
+    if (r) setRoom(r);
+    setPicks(p);
+  }, []);
+
+  useEffect(() => {
+    if (!room) return;
+    const unsub = subscribeRoom(
+      room.id,
+      (r) => setRoom(r),
+      () => void refresh(room.id),
+    );
+    const poll = setInterval(() => void refresh(room.id), 4000);
+    return () => {
+      unsub();
+      clearInterval(poll);
+    };
+  }, [room?.id, refresh]);
+
+  useEffect(() => {
+    if (!room) return;
+    if (room.status === "drafting" && (stage === "lobby" || stage === "menu")) setStage("draft");
+  }, [room?.status, stage]);
+
+  if (!nameSaved) {
+    return (
+      <NameGate
+        initial={name}
+        onSave={(v) => {
+          setDisplayName(v);
+          setName(v);
+          setNameSaved(true);
+        }}
+      />
+    );
+  }
+
+  if (stage === "menu" || !room) {
+    return (
+      <Menu
+        name={name}
+        error={error}
+        onEditName={() => setNameSaved(false)}
+        onCreate={async () => {
+          setError(null);
+          const res = await createRoom(name);
+          if (res.error) return setError(res.error);
+          setRoom(res.room!);
+          setPicks([]);
+          setStage("lobby");
+        }}
+        onJoin={async (code) => {
+          setError(null);
+          const res = await joinRoom(code, name);
+          if (res.error) return setError(res.error);
+          setRoom(res.room!);
+          await refresh(res.room!.id);
+          setStage(res.room!.status === "drafting" ? "draft" : "lobby");
+        }}
+      />
+    );
+  }
+
+  const me: Side = room.host_device === device ? "home" : "away";
+  const myName = me === "home" ? room.host_name : (room.guest_name ?? name);
+  const oppName = me === "home" ? (room.guest_name ?? "Opponent") : room.host_name;
+  const oppDevice = me === "home" ? room.guest_device : room.host_device;
+
+  if (stage === "lobby") {
+    return (
+      <Lobby
+        room={room}
+        isHost={me === "home"}
+        error={error}
+        onStart={async () => {
+          setError(null);
+          const teams = generateDraft();
+          const res = await startDraft(
+            room.id,
+            teams.map((t) => t.id),
+          );
+          if (res.error) return setError(res.error);
+          setRoom(res.room!);
+          setStage("draft");
+        }}
+        onLeave={() => {
+          setRoom(null);
+          setStage("menu");
+        }}
+      />
+    );
+  }
+
+  const teams = room.team_ids.map((id) => teamById(id)).filter(Boolean) as Team[];
+  if (teams.length !== 11) {
+    return (
+      <Shell>
+        <p className="text-sm text-muted-foreground">Preparing the draft…</p>
+      </Shell>
+    );
+  }
+
+  return (
+    <DraftRoom
+      key={room.id}
+      room={room}
+      teams={teams}
+      picks={picks}
+      me={me}
+      device={device}
+      oppDevice={oppDevice}
+      myName={myName}
+      oppName={oppName}
+      stage={stage}
+      setStage={setStage}
+      onPicked={() => void refresh(room.id)}
+    />
+  );
+}
+
+/* ---------------- name gate ---------------- */
+
+function NameGate({ initial, onSave }: { initial: string; onSave: (v: string) => void }) {
+  const [value, setValue] = useState(initial);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <Shell>
+      <div className="animate-screen">
+        <h1 className="text-gradient-gold font-display text-3xl font-bold">Play vs Enemy</h1>
+        <p className="mt-2 text-sm text-foreground/70">
+          Choose the name your opponent will see. You can change it later.
+        </p>
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={16}
+          placeholder="Display name"
+          className="mt-6 w-full rounded-md border border-border bg-background/60 px-4 py-3 text-sm outline-none focus:border-gold"
+        />
+        {err && <p className="mt-2 text-[11px] text-destructive">{err}</p>}
+        <button
+          onClick={() => {
+            const problem = validateDisplayName(value);
+            if (problem) return setErr(problem);
+            onSave(value.trim());
+          }}
+          className="btn-gold mt-5 w-full rounded-md py-4 font-display text-sm font-bold uppercase"
+        >
+          Continue
+        </button>
+        <Link
+          to="/"
+          className="btn-ghost-gold mt-3 block rounded-md py-3 text-center text-[11px] font-medium uppercase"
+        >
+          Home
+        </Link>
+      </div>
+    </Shell>
+  );
+}
+
+/* ---------------- menu ---------------- */
+
+function Menu({
+  name,
+  error,
+  onCreate,
+  onJoin,
+  onEditName,
+}: {
+  name: string;
+  error: string | null;
+  onCreate: () => Promise<void>;
+  onJoin: (code: string) => Promise<void>;
+  onEditName: () => void;
+}) {
+  const [mode, setMode] = useState<"idle" | "join">("idle");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    await fn();
+    setBusy(false);
+  };
+
+  return (
+    <Shell>
+      <div className="animate-screen">
+        <h1 className="text-gradient-gold font-display text-3xl font-bold">Play vs Enemy</h1>
+        <p className="mt-2 text-sm text-foreground/70">
+          Playing as <span className="text-gold">{name}</span> ·{" "}
+          <button onClick={onEditName} className="underline underline-offset-2">
+            change
+          </button>
+        </p>
+
+        <div className="mt-8 space-y-3">
+          <button
+            disabled={busy}
+            onClick={() => void run(onCreate)}
+            className="btn-gold w-full rounded-md py-4 font-display text-sm font-bold uppercase"
+          >
+            Create Room
+          </button>
+
+          {mode === "idle" ? (
+            <button
+              onClick={() => setMode("join")}
+              className="btn-ghost-gold w-full rounded-md py-4 text-[11px] font-medium uppercase"
+            >
+              Join Room
+            </button>
+          ) : (
+            <div className="glass-card rounded-lg p-4">
+              <p className="text-[10px] uppercase tracking-[0.3em] text-gold">Room code</p>
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                maxLength={6}
+                placeholder="AB72KD"
+                className="mt-3 w-full rounded-md border border-border bg-background/60 px-4 py-3 text-center font-display text-2xl tracking-[0.3em] outline-none focus:border-gold"
+              />
+              <button
+                disabled={busy || code.length < 6}
+                onClick={() => void run(() => onJoin(code))}
+                className="btn-gold mt-3 w-full rounded-md py-3 font-display text-xs font-bold uppercase disabled:opacity-50"
+              >
+                Join
+              </button>
+            </div>
+          )}
+        </div>
+
+        {error && <p className="mt-4 text-center text-[12px] text-destructive">{error}</p>}
+
+        <Link
+          to="/"
+          className="btn-ghost-gold mt-8 block rounded-md py-3 text-center text-[11px] font-medium uppercase"
+        >
+          Home
+        </Link>
+      </div>
+    </Shell>
+  );
+}
+
+/* ---------------- lobby ---------------- */
+
+function Lobby({
+  room,
+  isHost,
+  error,
+  onStart,
+  onLeave,
+}: {
+  room: Room;
+  isHost: boolean;
+  error: string | null;
+  onStart: () => Promise<void>;
+  onLeave: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const both = Boolean(room.guest_device);
+
+  const share = async () => {
+    const url = `${window.location.origin}/versus`;
+    const text = `Join my draft on The Comeback — room code ${room.code} · ${url}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "The Comeback", text });
+        return;
+      } catch {
+        /* dismissed */
+      }
+    }
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+  };
+
+  return (
+    <Shell>
+      <div className="animate-screen text-center">
+        <p className="text-[10px] uppercase tracking-[0.4em] text-muted-foreground">Room Code</p>
+        <p className="text-gradient-gold mt-3 font-display text-5xl font-black tracking-[0.25em]">
+          {room.code}
+        </p>
+
+        <div className="mt-6 flex justify-center gap-3">
+          <button
+            onClick={() => {
+              void navigator.clipboard.writeText(room.code);
+              setCopied(true);
+            }}
+            className="btn-ghost-gold rounded-md px-6 py-3 text-[11px] font-medium uppercase"
+          >
+            {copied ? "Copied" : "Copy Code"}
+          </button>
+          <button
+            onClick={() => void share()}
+            className="btn-ghost-gold rounded-md px-6 py-3 text-[11px] font-medium uppercase"
+          >
+            Share
+          </button>
+        </div>
+
+        <div className="mt-10 space-y-3 text-left">
+          <LobbyRow name={room.host_name} ready />
+          {room.guest_name ? (
+            <LobbyRow name={room.guest_name} ready />
+          ) : (
+            <div className="glass-card flex items-center gap-3 rounded-lg px-4 py-4">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-gold" />
+              <span className="text-sm text-foreground/60">Waiting for opponent…</span>
+            </div>
+          )}
+        </div>
+
+        {error && <p className="mt-4 text-[12px] text-destructive">{error}</p>}
+
+        {isHost ? (
+          <button
+            disabled={!both}
+            onClick={() => void onStart()}
+            className="btn-gold mt-8 w-full rounded-md py-4 font-display text-sm font-bold uppercase disabled:opacity-40"
+          >
+            Start Draft
+          </button>
+        ) : (
+          <p className="mt-8 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
+            {both ? "Waiting for the host to start…" : "Waiting…"}
+          </p>
+        )}
+
+        <button
+          onClick={onLeave}
+          className="mt-6 text-[10px] uppercase tracking-[0.3em] text-muted-foreground transition-colors hover:text-gold"
+        >
+          Leave Room
+        </button>
+      </div>
+    </Shell>
+  );
+}
+
+function LobbyRow({ name, ready }: { name: string; ready: boolean }) {
+  return (
+    <div className="glass-card flex items-center gap-3 rounded-lg px-4 py-4">
+      <span className="font-display text-base text-foreground">{name}</span>
+      {ready && <span className="ml-auto text-gold">✓</span>}
+    </div>
+  );
+}
+
+/* ---------------- draft ---------------- */
+
+function bestAutoPick(team: Team, squad: Squad, future: Team[], used: Set<string>) {
+  const options = team.players
+    .map((p) => ({ p, slots: availableSlots(p, squad, future, used) }))
+    .filter((o) => o.slots.length > 0)
+    .sort((a, b) => b.p.ovr - a.p.ovr);
+  return options[0] ?? null;
+}
+
+function DraftRoom({
+  room,
+  teams,
+  picks,
+  me,
+  device,
+  oppDevice,
+  myName,
+  oppName,
+  stage,
+  setStage,
+  onPicked,
+}: {
+  room: Room;
+  teams: Team[];
+  picks: Pick[];
+  me: Side;
+  device: string;
+  oppDevice: string | null;
+  myName: string;
+  oppName: string;
+  stage: Stage;
+  setStage: (s: Stage) => void;
+  onPicked: () => void;
+}) {
+  const myPicks = useMemo(
+    () => picks.filter((p) => p.device_id === device).sort((a, b) => a.round - b.round),
+    [picks, device],
+  );
+  const oppPicks = useMemo(
+    () => picks.filter((p) => p.device_id !== device).sort((a, b) => a.round - b.round),
+    [picks, device],
+  );
+  const round = Math.min(myPicks.length, oppPicks.length);
+
+  const mySquad = useMemo(() => squadFrom(myPicks), [myPicks]);
+  const oppSquad = useMemo(() => squadFrom(oppPicks), [oppPicks]);
+  const myStrength = useMemo(() => strengthOf(mySquad), [mySquad]);
+  const oppStrength = useMemo(() => strengthOf(oppSquad), [oppSquad]);
+
+  const myPickThisRound = myPicks.find((p) => p.round === round) ?? null;
+  const oppPickThisRound = oppPicks.find((p) => p.round === round) ?? null;
+
+  const [reveal, setReveal] = useState<{ round: number; mine: Player; theirs: Player } | null>(null);
+  const revealedRef = useRef(-1);
+  const [picking, setPicking] = useState<Player | null>(null);
+  const [deadline, setDeadline] = useState(() => Date.now() + ROUND_SECONDS * 1000);
+  const [now, setNow] = useState(Date.now());
+
+  // Reveal both selections the moment the round completes.
+  useEffect(() => {
+    const done = Math.min(myPicks.length, oppPicks.length) - 1;
+    if (done < 0 || revealedRef.current >= done) return;
+    const mine = PLAYER_BY_ID[myPicks[done]?.player_id ?? ""];
+    const theirs = PLAYER_BY_ID[oppPicks[done]?.player_id ?? ""];
+    if (!mine || !theirs) return;
+    revealedRef.current = done;
+    setPicking(null);
+    setReveal({ round: done, mine, theirs });
+    const t = setTimeout(() => setReveal(null), REVEAL_MS);
+    return () => clearTimeout(t);
+  }, [myPicks, oppPicks]);
+
+  // Fresh 10 seconds once the reveal clears and a new club is on the table.
+  useEffect(() => {
+    if (reveal || round > 10) return;
+    setDeadline(Date.now() + ROUND_SECONDS * 1000);
+  }, [round, reveal]);
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 150);
+    return () => clearInterval(t);
+  }, []);
+
+  const secondsLeft = Math.max(0, Math.ceil((deadline - now) / 1000));
+
+  useEffect(() => {
+    if (round <= 10 && !reveal && secondsLeft <= 3 && secondsLeft > 0 && !myPickThisRound) {
+      navigator.vibrate?.(35);
+    }
+  }, [secondsLeft, reveal, round, myPickThisRound]);
+
+  const team = teams[Math.min(round, 10)];
+  const future = teams.slice(round + 1);
+  const myUsed = useMemo(() => new Set((Object.values(mySquad) as Player[]).map((p) => p.name)), [mySquad]);
+  const oppUsed = useMemo(() => new Set((Object.values(oppSquad) as Player[]).map((p) => p.name)), [oppSquad]);
+
+  const send = useCallback(
+    async (p: Player, slot: SlotId, forDevice: string) => {
+      await submitPick(room.id, round, forDevice, p.id, slot);
+      onPicked();
+    },
+    [room.id, round, onPicked],
+  );
+
+  // Timeout: auto-draft the best eligible player rather than stalling the game.
+  const autoRef = useRef(-1);
+  useEffect(() => {
+    if (round > 10 || reveal || !team) return;
+    if (now < deadline) return;
+    if (!myPickThisRound && autoRef.current !== round) {
+      autoRef.current = round;
+      const best = bestAutoPick(team, mySquad, future, myUsed);
+      if (best) void send(best.p, best.slots[0], device);
+    }
+    // If the opponent has walked away, pick for them after a short grace period.
+    if (myPickThisRound && !oppPickThisRound && oppDevice && now > deadline + 3000) {
+      const best = bestAutoPick(team, oppSquad, future, oppUsed);
+      if (best) void send(best.p, best.slots[0], oppDevice);
+    }
+  }, [
+    now, deadline, round, reveal, team, myPickThisRound, oppPickThisRound, mySquad, oppSquad,
+    future, myUsed, oppUsed, device, oppDevice, send,
+  ]);
+
+  useEffect(() => {
+    if (round > 10 && stage === "draft" && !reveal) setStage("review");
+  }, [round, stage, reveal, setStage]);
+
+  /* ----- post-draft ----- */
+
+  const hostSquad = me === "home" ? mySquad : oppSquad;
+  const guestSquad = me === "home" ? oppSquad : mySquad;
+  const versus = useMemo(() => {
+    if (Object.keys(hostSquad).length !== 11 || Object.keys(guestSquad).length !== 11) return null;
+    return simulateVersus(hostSquad, guestSquad, seedFrom(room.id));
+  }, [hostSquad, guestSquad, room.id]);
+  const result = useMemo(() => (versus ? fromPerspective(versus, me) : null), [versus, me]);
+
+  if (stage === "review" && result) {
+    return (
+      <Shell>
+        <div className="animate-screen">
+          <h1 className="text-gradient-gold font-display text-3xl font-bold">Draft Complete</h1>
+          <p className="mt-1 text-xs uppercase tracking-[0.3em] text-muted-foreground">
+            {myName} vs {oppName}
+          </p>
+          <div className="mt-5">
+            <OpponentRibbon name={oppName} squad={oppSquad} />
+          </div>
+          <div className="mt-5">
+            <Pitch squad={mySquad} />
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <Stat label="Team Rating" value={myStrength.rating} />
+            <Stat label="Chemistry" value={myStrength.chem} />
+          </div>
+          <p className="mt-3 text-center text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+            {oppName}: {oppStrength.rating} rating · {oppStrength.chem} chemistry
+          </p>
+          <button
+            onClick={() => setStage("match")}
+            className="btn-gold mt-8 w-full rounded-md py-4 font-display text-sm font-bold uppercase"
+          >
+            Kick Off
+          </button>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (stage === "match" && result) {
+    return (
+      <VersusMatchView
+        result={result}
+        myName={myName}
+        oppName={oppName}
+        onDone={() => setStage("end")}
+      />
+    );
+  }
+
+  if (stage === "end" && result) {
+    return (
+      <VersusEnd
+        result={result}
+        mySquad={mySquad}
+        oppSquad={oppSquad}
+        myName={myName}
+        oppName={oppName}
+        rating={myStrength.rating}
+        chem={myStrength.chem}
+      />
+    );
+  }
+
+  const timerColor =
+    secondsLeft >= 6 ? "text-emerald-400" : secondsLeft >= 3 ? "text-amber-400" : "text-red-500";
+
+  return (
+    <Shell>
+      <div className="animate-screen">
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-[10px] uppercase tracking-[0.35em] text-gold-soft/70">
+            Round {Math.min(round + 1, 11)} / 11
+          </span>
+          <span
+            className={`font-display text-2xl font-bold tabular-nums ${timerColor} ${
+              secondsLeft <= 3 && !myPickThisRound ? "animate-pulse" : ""
+            }`}
+          >
+            ⏱ {secondsLeft}
+          </span>
+        </div>
+        <div className="h-px w-full bg-border">
+          <div
+            className="h-px bg-gold transition-all duration-300"
+            style={{ width: `${(secondsLeft / ROUND_SECONDS) * 100}%` }}
+          />
+        </div>
+
+        <div className="mt-4">
+          <OpponentRibbon name={oppName} squad={oppSquad} />
+        </div>
+
+        <div key={team.id} className="animate-screen mt-5">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">{team.club}</h1>
+          <p className="text-xs uppercase tracking-[0.3em] text-gold">{team.season}</p>
+
+          <div className="mt-4 grid gap-2">
+            {team.players.map((p, i) => {
+              const taken = myUsed.has(p.name);
+              const fits = taken ? [] : availableSlots(p, mySquad, future, myUsed);
+              const stolen = oppPickThisRound?.player_id === p.id;
+              const eligible = team.players.filter(
+                (o) =>
+                  o.id !== oppPickThisRound?.player_id &&
+                  !myUsed.has(o.name) &&
+                  availableSlots(o, mySquad, future, myUsed).length > 0,
+              );
+              // Last-resort exception: if he's the only man who fits, he stays available.
+              const blocked = stolen && eligible.length > 0;
+              const disabled = Boolean(myPickThisRound) || fits.length === 0 || blocked;
+              return (
+                <button
+                  key={p.id}
+                  disabled={disabled}
+                  onClick={() => setPicking(p)}
+                  style={{ animationDelay: `${i * 20}ms` }}
+                  className={`glass-card animate-screen flex items-center gap-3 rounded-lg px-3 py-3 text-left transition-all duration-300 ${
+                    disabled
+                      ? "pointer-events-none cursor-not-allowed border-border/60 bg-muted/10 opacity-45 shadow-none grayscale [&_*]:!text-muted-foreground"
+                      : "hover:-translate-y-0.5 hover:border-gold/60 hover:bg-secondary/40"
+                  }`}
+                >
+                  <Flag nation={p.nation} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
+                    <span className="block text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                      {blocked
+                        ? `Taken by ${oppName}`
+                        : taken
+                          ? "Already Selected"
+                          : fits.length === 0
+                            ? "Unavailable"
+                            : `${p.positions.join(" · ")} · ${p.nation}`}
+                    </span>
+                  </span>
+                  <Rating value={p.ovr} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-6 flex items-center justify-between text-[10px] uppercase tracking-[0.3em]">
+          <span className={myPickThisRound ? "text-gold" : "text-muted-foreground"}>
+            {myName} {myPickThisRound ? "✓ Locked" : "…"}
+          </span>
+          <span className={oppPickThisRound ? "text-gold" : "text-muted-foreground"}>
+            {oppName} {oppPickThisRound ? "✓ Locked" : "…"}
+          </span>
+        </div>
+
+        <div className="mt-4">
+          <p className="mb-2 text-[10px] uppercase tracking-[0.35em] text-muted-foreground">Your XI</p>
+          <div className="mx-auto max-w-[280px]">
+            <Pitch squad={mySquad} compact />
+          </div>
+        </div>
+      </div>
+
+      {picking && !myPickThisRound && (
+        <div className="animate-fade-fast fixed inset-0 z-50 flex items-end justify-center bg-background/80 p-4 backdrop-blur-sm sm:items-center">
+          <div className="glass-card animate-pop w-full max-w-sm rounded-xl p-6">
+            <p className="text-[10px] uppercase tracking-[0.35em] text-gold">Select position</p>
+            <div className="mt-3 flex items-center gap-3">
+              <Flag nation={picking.nation} size={28} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-display text-lg font-bold">{picking.name}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {picking.club} {picking.season}
+                </p>
+              </div>
+              <Rating value={picking.ovr} />
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              {availableSlots(picking, mySquad, future, myUsed).map((s, i) => (
+                <button
+                  key={s}
+                  onClick={() => {
+                    setPicking(null);
+                    void send(picking, s, device);
+                  }}
+                  style={{ animationDelay: `${60 + i * 50}ms` }}
+                  className="btn-gold animate-screen rounded-md py-3 font-display text-xs font-bold uppercase"
+                >
+                  {SLOTS.find((x) => x.id === s)!.label}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setPicking(null)}
+              className="mt-4 w-full text-[10px] uppercase tracking-[0.3em] text-muted-foreground transition-colors hover:text-gold"
+            >
+              Back
+            </button>
+          </div>
+        </div>
+      )}
+
+      {reveal && (
+        <div className="animate-fade-fast fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-6 backdrop-blur-sm">
+          <div className="glass-card animate-pop w-full max-w-sm rounded-xl p-6 text-center">
+            <p className="text-[10px] uppercase tracking-[0.35em] text-gold">Round {reveal.round + 1} reveal</p>
+            <RevealRow label={`${myName} selected`} player={reveal.mine} />
+            <RevealRow label={`${oppName} selected`} player={reveal.theirs} />
+          </div>
+        </div>
+      )}
+    </Shell>
+  );
+}
+
+function RevealRow({ label, player }: { label: string; player: Player }) {
+  return (
+    <div className="animate-screen mt-5">
+      <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">{label}</p>
+      <div className="mt-2 flex items-center justify-center gap-2">
+        <Flag nation={player.nation} size={22} />
+        <span className="font-display text-lg font-bold text-foreground">{player.name}</span>
+        <Rating value={player.ovr} />
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- match + end ---------------- */
+
+function VersusMatchView({
+  result,
+  myName,
+  oppName,
+  onDone,
+}: {
+  result: MatchResult;
+  myName: string;
+  oppName: string;
+  onDone: () => void;
+}) {
+  const [shown, setShown] = useState<MatchEvent[]>([]);
+  const [clock, setClock] = useState(0);
+  const [fullTime, setFullTime] = useState(false);
+  const skipRef = useRef(false);
+
+  useEffect(() => {
+    let i = 0;
+    let minute = 0;
+    const total = result.extraTime || result.shootout ? 120 : 90;
+    let timer: ReturnType<typeof setInterval>;
+    let endTimer: ReturnType<typeof setTimeout>;
+
+    const finish = () => {
+      clearInterval(timer);
+      setShown((s) => (i < result.events.length ? [...result.events.slice(i).reverse(), ...s] : s));
+      setClock(total);
+      setFullTime(true);
+      endTimer = setTimeout(onDone, skipRef.current ? 500 : 1800);
+    };
+
+    timer = setInterval(() => {
+      if (skipRef.current) return finish();
+      minute += 2;
+      setClock(minute);
+      while (i < result.events.length && result.events[i].minute <= minute) {
+        setShown((s) => [result.events[i], ...s]);
+        i++;
+      }
+      if (minute >= total) finish();
+    }, 200);
+
+    return () => {
+      clearInterval(timer);
+      clearTimeout(endTimer);
+    };
+  }, [result, onDone]);
+
+  const scoreUs = shown.length ? Math.max(...shown.map((e) => e.us), 0) : 0;
+  const scoreThem = shown.length ? Math.max(...shown.map((e) => e.them), 0) : 0;
+
+  return (
+    <div onClick={() => (skipRef.current = true)}>
+      <Shell>
+        <div className="glass-card animate-glow sticky top-4 z-20 rounded-xl px-5 py-4 text-center">
+          <p className="text-[9px] uppercase tracking-[0.35em] text-muted-foreground">
+            {fullTime ? "Full Time" : `${clock}'`}
+          </p>
+          <p className="text-gradient-gold mt-1 font-display text-4xl font-bold">
+            {scoreUs} – {scoreThem}
+          </p>
+          <p className="mt-1 text-[10px] uppercase tracking-[0.3em] text-gold-soft/80">
+            {myName} vs {oppName}
+          </p>
+        </div>
+
+        <div className="mt-6 space-y-2">
+          {shown.map((e, i) => (
+            <div
+              key={`${e.minute}-${shown.length - i}-${e.text}`}
+              className="animate-event flex gap-3 rounded-lg border border-border/50 bg-background/40 px-3 py-3"
+            >
+              <span className="w-9 shrink-0 font-display text-xs text-gold">{e.minute}'</span>
+              <span>{e.icon}</span>
+              <span className="flex-1 text-[13px] leading-snug text-foreground/85">{e.text}</span>
+            </div>
+          ))}
+        </div>
+
+        {!fullTime && (
+          <p className="mt-6 text-center text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
+            Tap to skip ahead
+          </p>
+        )}
+      </Shell>
+    </div>
+  );
+}
+
+function VersusEnd({
+  result,
+  mySquad,
+  oppSquad,
+  myName,
+  oppName,
+  rating,
+  chem,
+}: {
+  result: MatchResult;
+  mySquad: Squad;
+  oppSquad: Squad;
+  myName: string;
+  oppName: string;
+  rating: number;
+  chem: number;
+}) {
+  const copy = useMemo(() => versusCopy(result), [result]);
+  const badges = useMemo(() => {
+    const map: Record<string, string> = {};
+    (Object.values(mySquad) as Player[]).forEach((p) => {
+      const b = badgeFor(result.contributions[p.id], p.id === result.motm.id);
+      if (b) map[p.id] = b;
+    });
+    return map;
+  }, [mySquad, result]);
+  const oppStrength = useMemo(() => strengthOf(oppSquad), [oppSquad]);
+
+  return (
+    <Shell>
+      <div className="animate-screen text-center">
+        <p className="text-[10px] uppercase tracking-[0.4em] text-muted-foreground">
+          {result.won ? `${myName} wins` : `${oppName} wins`}
+        </p>
+        <h1 className="text-gradient-gold animate-screen mt-3 font-display text-4xl font-black leading-tight">
+          {copy.title}
+        </h1>
+        <p className="mt-3 text-sm text-foreground/70">{copy.sub}</p>
+      </div>
+
+      <div className="glass-card animate-screen mt-8 rounded-xl p-5 text-center">
+        <div className="flex items-center justify-center gap-4">
+          <span className="min-w-0 flex-1 truncate text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+            {myName}
+          </span>
+          <span className="font-display text-4xl font-bold">
+            {result.us} – {result.them}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
+            {oppName}
+          </span>
+        </div>
+        {result.shootout && (
+          <p className="mt-3 text-[11px] uppercase tracking-[0.3em] text-gold">
+            Penalties {result.shootout.us} – {result.shootout.them}
+          </p>
+        )}
+        {result.extraTime && !result.shootout && (
+          <p className="mt-3 text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+            After extra time
+          </p>
+        )}
+      </div>
+
+      <Section title="Man of the Match">
+        <div className="flex items-center gap-3 rounded-md border border-gold/40 px-3 py-3">
+          <Flag nation={result.motm.nation} />
+          <span className="min-w-0 flex-1 truncate text-sm">
+            {result.motm.name}
+            <span className="block text-[10px] text-muted-foreground">
+              {badgeFor(result.contributions[result.motm.id], true)}
+            </span>
+          </span>
+          <Rating value={result.motm.ovr} />
+        </div>
+      </Section>
+
+      <Section title="Goalscorers">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <ScorerList title={myName} lines={result.ourScorers} />
+          <ScorerList title={oppName} lines={result.oppScorers} />
+        </div>
+      </Section>
+
+      <Section title="Match Timeline">
+        <div className="space-y-1.5">
+          {result.events
+            .filter((e) => e.kind !== "info")
+            .map((e, i) => (
+              <div key={i} className="flex gap-3 text-[12px] text-foreground/80">
+                <span className="w-8 shrink-0 font-display text-gold">{e.minute}'</span>
+                <span>{e.icon}</span>
+                <span className="flex-1 leading-snug">{e.text}</span>
+              </div>
+            ))}
+        </div>
+      </Section>
+
+      <Section title="Your XI">
+        <Pitch squad={mySquad} badges={badges} />
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <Stat label="Team Rating" value={rating} />
+          <Stat label="Chemistry" value={chem} />
+        </div>
+      </Section>
+
+      <Section title={`${oppName}'s XI`}>
+        <Pitch squad={oppSquad} />
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <Stat label="Team Rating" value={oppStrength.rating} />
+          <Stat label="Chemistry" value={oppStrength.chem} />
+        </div>
+      </Section>
+
+      <div className="mt-10 space-y-3">
+        <ShareResult
+          result={result}
+          squad={mySquad}
+          rating={rating}
+          chem={chem}
+          headline={copy.title}
+          versus={{ you: myName, opponent: oppName }}
+        />
+        <button
+          onClick={() => window.location.assign("/versus")}
+          className="btn-gold w-full rounded-md py-4 font-display text-sm font-bold uppercase"
+        >
+          Rematch
+        </button>
+        <Link
+          to="/"
+          className="btn-ghost-gold block rounded-md py-3 text-center text-[11px] font-medium uppercase"
+        >
+          Home
+        </Link>
+      </div>
+    </Shell>
+  );
+}
