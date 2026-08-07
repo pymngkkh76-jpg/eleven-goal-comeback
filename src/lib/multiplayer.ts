@@ -1,0 +1,144 @@
+import { supabase } from "@/integrations/supabase/client";
+import { getDeviceId } from "@/lib/legends";
+import type { SlotId } from "@/game/engine";
+
+export interface Room {
+  id: string;
+  code: string;
+  host_device: string;
+  host_name: string;
+  guest_device: string | null;
+  guest_name: string | null;
+  status: string;
+  team_ids: string[];
+  started_at: string | null;
+}
+
+export interface Pick {
+  round: number;
+  device_id: string;
+  player_id: string;
+  slot: SlotId;
+  created_at: string;
+}
+
+const NAME_KEY = "comeback.display_name";
+
+export function getDisplayName(): string {
+  if (typeof window === "undefined") return "";
+  return localStorage.getItem(NAME_KEY) ?? "";
+}
+
+export function setDisplayName(name: string) {
+  localStorage.setItem(NAME_KEY, name.trim().slice(0, 16));
+}
+
+export function validateDisplayName(name: string): string | null {
+  const v = name.trim();
+  if (v.length < 2 || v.length > 16) return "Display name must be 2–16 characters.";
+  if (!/^[A-Za-z0-9 _-]+$/.test(v)) return "Letters, numbers, spaces, - and _ only.";
+  return null;
+}
+
+export { getDeviceId };
+
+type RpcResult = { status: string; message?: string; room?: Room };
+
+function normalize(room: Room): Room {
+  return { ...room, team_ids: Array.isArray(room.team_ids) ? room.team_ids : [] };
+}
+
+export async function createRoom(name: string): Promise<{ room?: Room; error?: string }> {
+  const { data, error } = await supabase.rpc("mp_create_room", {
+    _device: getDeviceId(),
+    _name: name.trim(),
+  });
+  if (error) return { error: error.message };
+  const res = data as unknown as RpcResult;
+  if (res.status !== "ok" || !res.room) return { error: res.message ?? "Could not create the room." };
+  return { room: normalize(res.room) };
+}
+
+export async function joinRoom(code: string, name: string): Promise<{ room?: Room; error?: string }> {
+  const { data, error } = await supabase.rpc("mp_join_room", {
+    _code: code.trim().toUpperCase(),
+    _device: getDeviceId(),
+    _name: name.trim(),
+  });
+  if (error) return { error: error.message };
+  const res = data as unknown as RpcResult;
+  if (res.status !== "ok" || !res.room) return { error: res.message ?? "Could not join the room." };
+  return { room: normalize(res.room) };
+}
+
+export async function startDraft(
+  roomId: string,
+  teamIds: string[],
+): Promise<{ room?: Room; error?: string }> {
+  const { data, error } = await supabase.rpc("mp_start_draft", {
+    _room: roomId,
+    _device: getDeviceId(),
+    _team_ids: teamIds,
+  });
+  if (error) return { error: error.message };
+  const res = data as unknown as RpcResult;
+  if (res.status !== "ok" || !res.room) return { error: res.message ?? "Could not start the draft." };
+  return { room: normalize(res.room) };
+}
+
+export async function fetchRoom(roomId: string): Promise<Room | null> {
+  const { data } = await supabase.from("mp_rooms").select("*").eq("id", roomId).maybeSingle();
+  return data ? normalize(data as unknown as Room) : null;
+}
+
+export async function fetchPicks(roomId: string): Promise<Pick[]> {
+  const { data } = await supabase
+    .from("mp_picks")
+    .select("round, device_id, player_id, slot, created_at")
+    .eq("room_id", roomId)
+    .order("round", { ascending: true });
+  return (data ?? []) as unknown as Pick[];
+}
+
+export async function submitPick(
+  roomId: string,
+  round: number,
+  deviceId: string,
+  playerId: string,
+  slot: SlotId,
+): Promise<{ error?: string }> {
+  const { error } = await supabase
+    .from("mp_picks")
+    .insert({ room_id: roomId, round, device_id: deviceId, player_id: playerId, slot });
+  // A duplicate means the pick already landed (both devices raced) — not an error.
+  if (error && !error.message.includes("duplicate")) return { error: error.message };
+  return {};
+}
+
+/** Live room + pick updates. Returns an unsubscribe function. */
+export function subscribeRoom(
+  roomId: string,
+  onRoom: (room: Room) => void,
+  onPick: () => void,
+) {
+  const channel = supabase
+    .channel(`mp-room-${roomId}`)
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "mp_rooms", filter: `id=eq.${roomId}` },
+      (payload) => {
+        const row = payload.new as unknown as Room;
+        if (row?.id) onRoom(normalize(row));
+      },
+    )
+    .on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "mp_picks", filter: `room_id=eq.${roomId}` },
+      () => onPick(),
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}

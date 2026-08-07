@@ -118,11 +118,103 @@ export type Database = {
         }
         Relationships: []
       }
+      mp_picks: {
+        Row: {
+          created_at: string
+          device_id: string
+          id: string
+          player_id: string
+          room_id: string
+          round: number
+          slot: string
+        }
+        Insert: {
+          created_at?: string
+          device_id: string
+          id?: string
+          player_id: string
+          room_id: string
+          round: number
+          slot: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          id?: string
+          player_id?: string
+          room_id?: string
+          round?: number
+          slot?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_picks_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "mp_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_rooms: {
+        Row: {
+          code: string
+          created_at: string
+          guest_device: string | null
+          guest_name: string | null
+          host_device: string
+          host_name: string
+          id: string
+          started_at: string | null
+          status: string
+          team_ids: Json
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          guest_device?: string | null
+          guest_name?: string | null
+          host_device: string
+          host_name: string
+          id?: string
+          started_at?: string | null
+          status?: string
+          team_ids?: Json
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          guest_device?: string | null
+          guest_name?: string | null
+          host_device?: string
+          host_name?: string
+          id?: string
+          started_at?: string | null
+          status?: string
+          team_ids?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      mp_create_room: {
+        Args: { _device: string; _name: string }
+        Returns: Json
+      }
+      mp_join_room: {
+        Args: { _code: string; _device: string; _name: string }
+        Returns: Json
+      }
+      mp_start_draft: {
+        Args: { _device: string; _room: string; _team_ids: Json }
+        Returns: Json
+      }
       record_comeback: {
         Args: {
           _device_id: string
