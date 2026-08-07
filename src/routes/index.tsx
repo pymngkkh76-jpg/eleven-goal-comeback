@@ -70,6 +70,12 @@ function Home() {
             Make History
           </Link>
           <Link
+            to="/versus"
+            className="btn-gold w-full max-w-sm rounded-md px-10 py-4 font-display text-sm font-bold uppercase"
+          >
+            Play vs Enemy
+          </Link>
+          <Link
             to="/how-to-play"
             className="btn-ghost-gold rounded-md px-8 py-3 text-[11px] font-medium uppercase"
           >
