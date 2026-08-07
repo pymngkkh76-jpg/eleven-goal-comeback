@@ -230,7 +230,7 @@ export async function renderShareCard(opts: {
   const CX = SHARE_W / 2;
 
   // header
-  text(ctx, "SECOND LEG · TRAILING 0–5", CX, 150, {
+  text(ctx, versus ? `${versus.you.toUpperCase()} VS ${versus.opponent.toUpperCase()}` : "SECOND LEG · TRAILING 0–5", CX, 150, {
     font: body(400, 20),
     fill: MUTED,
     align: "center",
@@ -266,14 +266,14 @@ export async function renderShareCard(opts: {
 
   const leftC = M + (SHARE_W - M * 2) / 4;
   const rightC = SHARE_W - M - (SHARE_W - M * 2) / 4;
-  text(ctx, "SECOND LEG", leftC, boxY + 62, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
+  text(ctx, versus ? versus.you.toUpperCase() : "SECOND LEG", leftC, boxY + 62, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
   text(ctx, `${result.us} – ${result.them}`, leftC, boxY + 150, {
     font: display(900, 76),
     fill: "rgba(248,244,235,0.96)",
     align: "center",
   });
-  text(ctx, "AGGREGATE", rightC, boxY + 62, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
-  text(ctx, `${result.us} – ${result.them + 5}`, rightC, boxY + 150, {
+  text(ctx, versus ? versus.opponent.toUpperCase() : "AGGREGATE", rightC, boxY + 62, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
+  text(ctx, versus ? `${result.them} – ${result.us}` : `${result.us} – ${result.them + 5}`, rightC, boxY + 150, {
     font: display(900, 76),
     fill: goldFill(ctx, boxY + 150, 76),
     align: "center",
@@ -286,7 +286,7 @@ export async function renderShareCard(opts: {
       spacing: 5,
     });
   } else {
-    text(ctx, result.won ? "TIE WON ON AGGREGATE" : "ELIMINATED", CX, boxY + 205, {
+    text(ctx, result.won ? (versus ? "VICTORY" : "TIE WON ON AGGREGATE") : versus ? "DEFEATED" : "ELIMINATED", CX, boxY + 205, {
       font: body(500, 20),
       fill: result.won ? GOLD : MUTED,
       align: "center",
@@ -302,8 +302,8 @@ export async function renderShareCard(opts: {
 
   const colW = (SHARE_W - M * 2) / 2 - 24;
   const cols: [string, { name: string; minutes: number[] }[], number][] = [
-    ["YOUR XI", result.ourScorers, M],
-    ["OPPOSITION", result.oppScorers, M + colW + 48],
+    [versus ? versus.you.toUpperCase() : "YOUR XI", result.ourScorers, M],
+    [versus ? versus.opponent.toUpperCase() : "OPPOSITION", result.oppScorers, M + colW + 48],
   ];
   for (const [title, list, x] of cols) {
     text(ctx, title, x, y, { font: body(400, 18), fill: MUTED, spacing: 5 });
