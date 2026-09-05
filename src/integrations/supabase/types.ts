@@ -204,7 +204,7 @@ export type Database = {
     }
     Functions: {
       mp_create_room: {
-        Args: { _device: string; _name: string }
+        Args: { _code: string; _device: string; _name: string }
         Returns: Json
       }
       mp_join_room: {
