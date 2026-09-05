@@ -48,16 +48,47 @@ function normalize(room: Room): Room {
   return { ...room, team_ids: Array.isArray(room.team_ids) ? room.team_ids : [] };
 }
 
-export async function createRoom(name: string): Promise<{ room?: Room; error?: string }> {
-  const { data, error } = await supabase.rpc("mp_create_room", {
-    _device: getDeviceId(),
-    _name: name.trim(),
-  });
-  if (error) return { error: error.message };
-  const res = data as unknown as RpcResult;
-  if (res.status !== "ok" || !res.room) return { error: res.message ?? "Could not create the room." };
-  return { room: normalize(res.room) };
+const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+/** 6-character uppercase alphanumeric room code, generated client-side. */
+export function generateRoomCode(): string {
+  let out = "";
+  const bytes = new Uint8Array(6);
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < 6; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  for (let i = 0; i < 6; i += 1) out += CODE_ALPHABET[bytes[i]! % CODE_ALPHABET.length];
+  return out;
 }
+
+async function codeExists(code: string): Promise<boolean> {
+  const { data, error } = await supabase.from("mp_rooms").select("code").eq("code", code).maybeSingle();
+  if (error) return false;
+  return Boolean(data);
+}
+
+export async function createRoom(name: string): Promise<{ room?: Room; error?: string }> {
+  const failure = "Unable to create room. Please try again.";
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const code = generateRoomCode();
+    if (await codeExists(code)) continue;
+
+    const { data, error } = await supabase.rpc("mp_create_room", {
+      _device: getDeviceId(),
+      _name: name.trim(),
+      _code: code,
+    });
+    if (error) return { error: failure };
+    const res = data as unknown as RpcResult;
+    if (res.status === "taken") continue;
+    if (res.status !== "ok" || !res.room) return { error: res.message ?? failure };
+    return { room: normalize(res.room) };
+  }
+  return { error: failure };
+}
+
 
 export async function joinRoom(code: string, name: string): Promise<{ room?: Room; error?: string }> {
   const { data, error } = await supabase.rpc("mp_join_room", {
