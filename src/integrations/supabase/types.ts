@@ -215,6 +215,25 @@ export type Database = {
         Args: { _device: string; _room: string; _team_ids: Json }
         Returns: Json
       }
+      mp_submit_pick: {
+        Args: {
+          _device: string
+          _player_id: string
+          _room: string
+          _round: number
+          _slot: string
+        }
+        Returns: Json
+      }
+      mp_timeout_pick: {
+        Args: {
+          _candidates: Json
+          _device: string
+          _room: string
+          _round: number
+        }
+        Returns: Json
+      }
       record_comeback: {
         Args: {
           _device_id: string
