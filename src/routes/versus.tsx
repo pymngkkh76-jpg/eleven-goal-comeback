@@ -518,9 +518,17 @@ function DraftRoom({
     revealedRef.current = done;
     setPicking(null);
     setReveal({ round: done, mine, theirs });
-    const t = setTimeout(() => setReveal(null), REVEAL_MS);
-    return () => clearTimeout(t);
   }, [myPicks, oppPicks]);
+
+  // The reveal lives for exactly REVEAL_MS and then clears itself, whatever
+  // else re-renders in the meantime. It can never block the draft.
+  useEffect(() => {
+    if (!reveal) return;
+    const t = setTimeout(() => {
+      setReveal((cur) => (cur && cur.round === reveal.round ? null : cur));
+    }, REVEAL_MS);
+    return () => clearTimeout(t);
+  }, [reveal?.round]);
 
   // Fresh 10 seconds once the reveal clears and a new club is on the table.
   useEffect(() => {

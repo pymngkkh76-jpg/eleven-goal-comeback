@@ -131,18 +131,52 @@ export async function fetchPicks(roomId: string): Promise<Pick[]> {
   return (data ?? []) as unknown as Pick[];
 }
 
+type PickResult = { status: string; message?: string; player_id?: string; slot?: SlotId };
+
+/**
+ * Server-authoritative pick. The database reserves the player under a
+ * per-round lock, so simultaneous taps can never both win.
+ */
 export async function submitPick(
   roomId: string,
   round: number,
   deviceId: string,
   playerId: string,
   slot: SlotId,
+): Promise<{ taken?: boolean; error?: string }> {
+  const { data, error } = await supabase.rpc("mp_submit_pick", {
+    _room: roomId,
+    _round: round,
+    _device: deviceId,
+    _player_id: playerId,
+    _slot: slot,
+  });
+  if (error) return { error: error.message };
+  const res = data as unknown as PickResult;
+  if (res.status === "taken") return { taken: true, error: res.message };
+  if (res.status !== "ok") return { error: res.message ?? "That pick did not land." };
+  return {};
+}
+
+/**
+ * Timeout resolution. The server walks the ranked candidate list and assigns
+ * the best player still free this round, so the two drafters never collide.
+ */
+export async function timeoutPick(
+  roomId: string,
+  round: number,
+  deviceId: string,
+  candidates: { player_id: string; slot: SlotId }[],
 ): Promise<{ error?: string }> {
-  const { error } = await supabase
-    .from("mp_picks")
-    .insert({ room_id: roomId, round, device_id: deviceId, player_id: playerId, slot });
-  // A duplicate means the pick already landed (both devices raced) — not an error.
-  if (error && !error.message.includes("duplicate")) return { error: error.message };
+  const { data, error } = await supabase.rpc("mp_timeout_pick", {
+    _room: roomId,
+    _round: round,
+    _device: deviceId,
+    _candidates: candidates,
+  });
+  if (error) return { error: error.message };
+  const res = data as unknown as PickResult;
+  if (res.status !== "ok") return { error: res.message ?? "Auto pick failed." };
   return {};
 }
 
