@@ -64,6 +64,11 @@ export const Route = createFileRoute("/versus")({
 
 const ROUND_SECONDS = 10;
 const REVEAL_MS = 1900;
+const KICKOFF_SECONDS = 10;
+/** Wall-clock milliseconds per simulated minute (90 minutes ≈ 9 seconds). */
+const MS_PER_MINUTE = 100;
+const FULL_TIME_HOLD_MS = 1800;
+
 
 type Stage = "menu" | "lobby" | "draft" | "review" | "match" | "end";
 
