@@ -857,57 +857,50 @@ function RevealRow({ label, player }: { label: string; player: Player }) {
 
 function VersusMatchView({
   result,
+  kickoffAt,
   myName,
   oppName,
   onDone,
 }: {
   result: MatchResult;
+  kickoffAt: number;
   myName: string;
   oppName: string;
   onDone: () => void;
 }) {
-  const [shown, setShown] = useState<MatchEvent[]>([]);
-  const [clock, setClock] = useState(0);
-  const [fullTime, setFullTime] = useState(false);
-  const skipRef = useRef(false);
-
+  // The whole broadcast is a pure function of the shared kickoff timestamp, so
+  // a device that loads late catches up instantly and both see the same match.
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    let i = 0;
-    let minute = 0;
-    const total = result.extraTime || result.shootout ? 120 : 90;
-    let timer: ReturnType<typeof setInterval>;
-    let endTimer: ReturnType<typeof setTimeout>;
+    const t = setInterval(() => setNow(Date.now()), 120);
+    return () => clearInterval(t);
+  }, []);
 
-    const finish = () => {
-      clearInterval(timer);
-      setShown((s) => (i < result.events.length ? [...result.events.slice(i).reverse(), ...s] : s));
-      setClock(total);
-      setFullTime(true);
-      endTimer = setTimeout(onDone, skipRef.current ? 500 : 1800);
-    };
+  const total = result.extraTime || result.shootout ? 120 : 90;
+  const start = kickoffAt > 0 ? kickoffAt : now;
+  const elapsed = Math.max(0, now - start);
+  const clock = Math.min(total, Math.floor(elapsed / MS_PER_MINUTE));
+  const fullTime = clock >= total;
 
-    timer = setInterval(() => {
-      if (skipRef.current) return finish();
-      minute += 2;
-      setClock(minute);
-      while (i < result.events.length && result.events[i].minute <= minute) {
-        setShown((s) => [result.events[i], ...s]);
-        i++;
-      }
-      if (minute >= total) finish();
-    }, 200);
+  const shown = useMemo(
+    () => result.events.filter((e) => e.minute <= clock).reverse(),
+    [result, clock],
+  );
 
-    return () => {
-      clearInterval(timer);
-      clearTimeout(endTimer);
-    };
-  }, [result, onDone]);
+  const doneRef = useRef(false);
+  useEffect(() => {
+    if (doneRef.current) return;
+    if (elapsed >= total * MS_PER_MINUTE + FULL_TIME_HOLD_MS) {
+      doneRef.current = true;
+      onDone();
+    }
+  }, [elapsed, total, onDone]);
 
   const scoreUs = shown.length ? Math.max(...shown.map((e) => e.us), 0) : 0;
   const scoreThem = shown.length ? Math.max(...shown.map((e) => e.them), 0) : 0;
 
   return (
-    <div onClick={() => (skipRef.current = true)}>
+    <div>
       <Shell>
         <div className="glass-card animate-glow sticky top-4 z-20 rounded-xl px-5 py-4 text-center">
           <p className="text-[9px] uppercase tracking-[0.35em] text-muted-foreground">
@@ -936,8 +929,9 @@ function VersusMatchView({
 
         {!fullTime && (
           <p className="mt-6 text-center text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
-            Tap to skip ahead
+            Live · both managers watching
           </p>
+
         )}
       </Shell>
     </div>
