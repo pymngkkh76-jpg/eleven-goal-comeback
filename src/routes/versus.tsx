@@ -588,13 +588,45 @@ function DraftRoom({
 
   /* ----- post-draft ----- */
 
+  // A stable fingerprint of the completed draft. The room polls every few
+  // seconds, so without this the simulation object would be rebuilt on every
+  // refresh and the match clock would restart from 0'.
+  const draftKey = useMemo(() => {
+    if (myPicks.length !== 11 || oppPicks.length !== 11) return "";
+    const line = (list: Pick[]) => list.map((p) => `${p.round}:${p.player_id}:${p.slot}`).join("|");
+    return `${line(myPicks)}#${line(oppPicks)}`;
+  }, [myPicks, oppPicks]);
+
   const hostSquad = me === "home" ? mySquad : oppSquad;
   const guestSquad = me === "home" ? oppSquad : mySquad;
+  const squadsRef = useRef({ hostSquad, guestSquad });
+  squadsRef.current = { hostSquad, guestSquad };
+
   const versus = useMemo(() => {
-    if (Object.keys(hostSquad).length !== 11 || Object.keys(guestSquad).length !== 11) return null;
-    return simulateVersus(hostSquad, guestSquad, seedFrom(room.id));
-  }, [hostSquad, guestSquad, room.id]);
+    if (!draftKey) return null;
+    const { hostSquad: h, guestSquad: g } = squadsRef.current;
+    if (Object.keys(h).length !== 11 || Object.keys(g).length !== 11) return null;
+    // Seeded by the room id only, so both devices simulate the identical match.
+    return simulateVersus(h, g, seedFrom(room.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey, room.id]);
   const result = useMemo(() => (versus ? fromPerspective(versus, me) : null), [versus, me]);
+
+  // Shared kickoff moment: 10 seconds after the final pick landed, which both
+  // devices read from the same database timestamp.
+  const kickoffAt = useMemo(() => {
+    if (!draftKey) return 0;
+    const last = Math.max(
+      ...[...myPicks, ...oppPicks].map((p) => new Date(p.created_at).getTime() || 0),
+    );
+    return (Number.isFinite(last) && last > 0 ? last : Date.now()) + KICKOFF_SECONDS * 1000;
+  }, [draftKey, myPicks, oppPicks]);
+
+  const kickoffIn = Math.max(0, Math.ceil((kickoffAt - now) / 1000));
+
+  useEffect(() => {
+    if (stage === "review" && result && kickoffAt > 0 && now >= kickoffAt) setStage("match");
+  }, [stage, result, kickoffAt, now, setStage]);
 
   if (stage === "review" && result) {
     return (
@@ -617,12 +649,12 @@ function DraftRoom({
           <p className="mt-3 text-center text-[11px] uppercase tracking-[0.25em] text-muted-foreground">
             {oppName}: {oppStrength.rating} rating · {oppStrength.chem} chemistry
           </p>
-          <button
-            onClick={() => setStage("match")}
-            className="btn-gold mt-8 w-full rounded-md py-4 font-display text-sm font-bold uppercase"
-          >
-            Kick Off
-          </button>
+          <div className="glass-card mt-8 w-full rounded-md py-4 text-center">
+            <p className="text-[9px] uppercase tracking-[0.35em] text-muted-foreground">Kickoff in</p>
+            <p className="text-gradient-gold font-display text-4xl font-bold tabular-nums">
+              {kickoffIn}
+            </p>
+          </div>
         </div>
       </Shell>
     );
@@ -632,12 +664,14 @@ function DraftRoom({
     return (
       <VersusMatchView
         result={result}
+        kickoffAt={kickoffAt}
         myName={myName}
         oppName={oppName}
         onDone={() => setStage("end")}
       />
     );
   }
+
 
   if (stage === "end" && result) {
     return (
