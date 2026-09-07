@@ -62,7 +62,6 @@ export const Route = createFileRoute("/versus")({
   component: Versus,
 });
 
-const ROUND_SECONDS = 10;
 const REVEAL_MS = 1900;
 const KICKOFF_SECONDS = 10;
 /** Wall-clock milliseconds per simulated minute (90 minutes ≈ 9 seconds). */
@@ -456,14 +455,6 @@ function LobbyRow({ name, ready }: { name: string; ready: boolean }) {
 
 /* ---------------- draft ---------------- */
 
-function bestAutoPick(team: Team, squad: Squad, future: Team[], used: Set<string>) {
-  const options = team.players
-    .map((p) => ({ p, slots: availableSlots(p, squad, future, used) }))
-    .filter((o) => o.slots.length > 0)
-    .sort((a, b) => b.p.ovr - a.p.ovr);
-  return options[0] ?? null;
-}
-
 function DraftRoom({
   room,
   teams,
@@ -510,7 +501,6 @@ function DraftRoom({
   const [reveal, setReveal] = useState<{ round: number; mine: Player; theirs: Player } | null>(null);
   const revealedRef = useRef(-1);
   const [picking, setPicking] = useState<Player | null>(null);
-  const [deadline, setDeadline] = useState(() => Date.now() + ROUND_SECONDS * 1000);
   const [now, setNow] = useState(Date.now());
 
   // Reveal both selections the moment the round completes.
@@ -543,7 +533,6 @@ function DraftRoom({
   const team = teams[Math.min(round, 10)];
   const future = teams.slice(round + 1);
   const myUsed = useMemo(() => new Set((Object.values(mySquad) as Player[]).map((p) => p.name)), [mySquad]);
-  const oppUsed = useMemo(() => new Set((Object.values(oppSquad) as Player[]).map((p) => p.name)), [oppSquad]);
 
   const send = useCallback(
     async (p: Player, slot: SlotId, forDevice: string) => {
