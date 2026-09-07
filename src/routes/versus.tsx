@@ -535,24 +535,10 @@ function DraftRoom({
     return () => clearTimeout(t);
   }, [reveal?.round]);
 
-  // Fresh 10 seconds once the reveal clears and a new club is on the table.
-  useEffect(() => {
-    if (reveal || round > 10) return;
-    setDeadline(Date.now() + ROUND_SECONDS * 1000);
-  }, [round, reveal]);
-
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 150);
     return () => clearInterval(t);
   }, []);
-
-  const secondsLeft = Math.max(0, Math.ceil((deadline - now) / 1000));
-
-  useEffect(() => {
-    if (round <= 10 && !reveal && secondsLeft <= 3 && secondsLeft > 0 && !myPickThisRound) {
-      navigator.vibrate?.(35);
-    }
-  }, [secondsLeft, reveal, round, myPickThisRound]);
 
   const team = teams[Math.min(round, 10)];
   const future = teams.slice(round + 1);
@@ -567,25 +553,6 @@ function DraftRoom({
     [room.id, round, onPicked],
   );
 
-  // Timeout: auto-draft the best eligible player rather than stalling the game.
-  const autoRef = useRef(-1);
-  useEffect(() => {
-    if (round > 10 || reveal || !team) return;
-    if (now < deadline) return;
-    if (!myPickThisRound && autoRef.current !== round) {
-      autoRef.current = round;
-      const best = bestAutoPick(team, mySquad, future, myUsed);
-      if (best) void send(best.p, best.slots[0], device);
-    }
-    // If the opponent has walked away, pick for them after a short grace period.
-    if (myPickThisRound && !oppPickThisRound && oppDevice && now > deadline + 3000) {
-      const best = bestAutoPick(team, oppSquad, future, oppUsed);
-      if (best) void send(best.p, best.slots[0], oppDevice);
-    }
-  }, [
-    now, deadline, round, reveal, team, myPickThisRound, oppPickThisRound, mySquad, oppSquad,
-    future, myUsed, oppUsed, device, oppDevice, send,
-  ]);
 
   useEffect(() => {
     if (round > 10 && stage === "draft" && !reveal) setStage("review");
