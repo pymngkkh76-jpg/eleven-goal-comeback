@@ -62,7 +62,6 @@ export const Route = createFileRoute("/versus")({
   component: Versus,
 });
 
-const ROUND_SECONDS = 10;
 const REVEAL_MS = 1900;
 const KICKOFF_SECONDS = 10;
 /** Wall-clock milliseconds per simulated minute (90 minutes ≈ 9 seconds). */
@@ -456,14 +455,6 @@ function LobbyRow({ name, ready }: { name: string; ready: boolean }) {
 
 /* ---------------- draft ---------------- */
 
-function bestAutoPick(team: Team, squad: Squad, future: Team[], used: Set<string>) {
-  const options = team.players
-    .map((p) => ({ p, slots: availableSlots(p, squad, future, used) }))
-    .filter((o) => o.slots.length > 0)
-    .sort((a, b) => b.p.ovr - a.p.ovr);
-  return options[0] ?? null;
-}
-
 function DraftRoom({
   room,
   teams,
@@ -510,7 +501,6 @@ function DraftRoom({
   const [reveal, setReveal] = useState<{ round: number; mine: Player; theirs: Player } | null>(null);
   const revealedRef = useRef(-1);
   const [picking, setPicking] = useState<Player | null>(null);
-  const [deadline, setDeadline] = useState(() => Date.now() + ROUND_SECONDS * 1000);
   const [now, setNow] = useState(Date.now());
 
   // Reveal both selections the moment the round completes.
@@ -535,29 +525,14 @@ function DraftRoom({
     return () => clearTimeout(t);
   }, [reveal?.round]);
 
-  // Fresh 10 seconds once the reveal clears and a new club is on the table.
-  useEffect(() => {
-    if (reveal || round > 10) return;
-    setDeadline(Date.now() + ROUND_SECONDS * 1000);
-  }, [round, reveal]);
-
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 150);
     return () => clearInterval(t);
   }, []);
 
-  const secondsLeft = Math.max(0, Math.ceil((deadline - now) / 1000));
-
-  useEffect(() => {
-    if (round <= 10 && !reveal && secondsLeft <= 3 && secondsLeft > 0 && !myPickThisRound) {
-      navigator.vibrate?.(35);
-    }
-  }, [secondsLeft, reveal, round, myPickThisRound]);
-
   const team = teams[Math.min(round, 10)];
   const future = teams.slice(round + 1);
   const myUsed = useMemo(() => new Set((Object.values(mySquad) as Player[]).map((p) => p.name)), [mySquad]);
-  const oppUsed = useMemo(() => new Set((Object.values(oppSquad) as Player[]).map((p) => p.name)), [oppSquad]);
 
   const send = useCallback(
     async (p: Player, slot: SlotId, forDevice: string) => {
@@ -567,25 +542,6 @@ function DraftRoom({
     [room.id, round, onPicked],
   );
 
-  // Timeout: auto-draft the best eligible player rather than stalling the game.
-  const autoRef = useRef(-1);
-  useEffect(() => {
-    if (round > 10 || reveal || !team) return;
-    if (now < deadline) return;
-    if (!myPickThisRound && autoRef.current !== round) {
-      autoRef.current = round;
-      const best = bestAutoPick(team, mySquad, future, myUsed);
-      if (best) void send(best.p, best.slots[0], device);
-    }
-    // If the opponent has walked away, pick for them after a short grace period.
-    if (myPickThisRound && !oppPickThisRound && oppDevice && now > deadline + 3000) {
-      const best = bestAutoPick(team, oppSquad, future, oppUsed);
-      if (best) void send(best.p, best.slots[0], oppDevice);
-    }
-  }, [
-    now, deadline, round, reveal, team, myPickThisRound, oppPickThisRound, mySquad, oppSquad,
-    future, myUsed, oppUsed, device, oppDevice, send,
-  ]);
 
   useEffect(() => {
     if (round > 10 && stage === "draft" && !reveal) setStage("review");
@@ -692,9 +648,6 @@ function DraftRoom({
     );
   }
 
-  const timerColor =
-    secondsLeft >= 6 ? "text-emerald-400" : secondsLeft >= 3 ? "text-amber-400" : "text-red-500";
-
   return (
     <Shell>
       <div className="animate-screen">
@@ -702,20 +655,12 @@ function DraftRoom({
           <span className="text-[10px] uppercase tracking-[0.35em] text-gold-soft/70">
             Round {Math.min(round + 1, 11)} / 11
           </span>
-          <span
-            className={`font-display text-2xl font-bold tabular-nums ${timerColor} ${
-              secondsLeft <= 3 && !myPickThisRound ? "animate-pulse" : ""
-            }`}
-          >
-            ⏱ {secondsLeft}
+          <span className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+            {myPickThisRound ? "Waiting for opponent…" : "Take your time"}
           </span>
         </div>
-        <div className="h-px w-full bg-border">
-          <div
-            className="h-px bg-gold transition-all duration-300"
-            style={{ width: `${(secondsLeft / ROUND_SECONDS) * 100}%` }}
-          />
-        </div>
+        <div className="h-px w-full bg-border" />
+
 
         <div className="mt-4">
           <OpponentRibbon name={oppName} squad={oppSquad} />

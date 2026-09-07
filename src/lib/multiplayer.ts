@@ -158,28 +158,6 @@ export async function submitPick(
   return {};
 }
 
-/**
- * Timeout resolution. The server walks the ranked candidate list and assigns
- * the best player still free this round, so the two drafters never collide.
- */
-export async function timeoutPick(
-  roomId: string,
-  round: number,
-  deviceId: string,
-  candidates: { player_id: string; slot: SlotId }[],
-): Promise<{ error?: string }> {
-  const { data, error } = await supabase.rpc("mp_timeout_pick", {
-    _room: roomId,
-    _round: round,
-    _device: deviceId,
-    _candidates: candidates,
-  });
-  if (error) return { error: error.message };
-  const res = data as unknown as PickResult;
-  if (res.status !== "ok") return { error: res.message ?? "Auto pick failed." };
-  return {};
-}
-
 /** Live room + pick updates. Returns an unsubscribe function. */
 export function subscribeRoom(
   roomId: string,
