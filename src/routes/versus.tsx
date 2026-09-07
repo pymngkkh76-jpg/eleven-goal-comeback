@@ -692,9 +692,6 @@ function DraftRoom({
     );
   }
 
-  const timerColor =
-    secondsLeft >= 6 ? "text-emerald-400" : secondsLeft >= 3 ? "text-amber-400" : "text-red-500";
-
   return (
     <Shell>
       <div className="animate-screen">
@@ -702,20 +699,12 @@ function DraftRoom({
           <span className="text-[10px] uppercase tracking-[0.35em] text-gold-soft/70">
             Round {Math.min(round + 1, 11)} / 11
           </span>
-          <span
-            className={`font-display text-2xl font-bold tabular-nums ${timerColor} ${
-              secondsLeft <= 3 && !myPickThisRound ? "animate-pulse" : ""
-            }`}
-          >
-            ⏱ {secondsLeft}
+          <span className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
+            {myPickThisRound ? "Waiting for opponent…" : "Take your time"}
           </span>
         </div>
-        <div className="h-px w-full bg-border">
-          <div
-            className="h-px bg-gold transition-all duration-300"
-            style={{ width: `${(secondsLeft / ROUND_SECONDS) * 100}%` }}
-          />
-        </div>
+        <div className="h-px w-full bg-border" />
+
 
         <div className="mt-4">
           <OpponentRibbon name={oppName} squad={oppSquad} />
