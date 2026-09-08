@@ -9,6 +9,7 @@ import type { Player, Team } from "@/game/data";
 import {
   SLOTS,
   availableSlots,
+  isEssentialFor,
   generateDraft,
   strengthOf,
   type MatchEvent,
@@ -535,8 +536,8 @@ function DraftRoom({
   const myUsed = useMemo(() => new Set((Object.values(mySquad) as Player[]).map((p) => p.name)), [mySquad]);
 
   const send = useCallback(
-    async (p: Player, slot: SlotId, forDevice: string) => {
-      await submitPick(room.id, round, forDevice, p.id, slot);
+    async (p: Player, slot: SlotId, forDevice: string, shared = false) => {
+      await submitPick(room.id, round, forDevice, p.id, slot, shared);
       onPicked();
     },
     [room.id, round, onPicked],
@@ -681,8 +682,11 @@ function DraftRoom({
                   !myUsed.has(o.name) &&
                   availableSlots(o, mySquad, future, myUsed).length > 0,
               );
-              // Last-resort exception: if he's the only man who fits, he stays available.
-              const blocked = stolen && eligible.length > 0;
+              // Essential-player exception: if he is the only remaining man who can
+              // fill one of my empty slots, he stays available to me even after the
+              // opponent has taken him.
+              const essential = isEssentialFor(p, mySquad, [team, ...future], myUsed);
+              const blocked = stolen && !essential && eligible.length > 0;
               const disabled = Boolean(myPickThisRound) || fits.length === 0 || blocked;
               return (
                 <button
@@ -753,7 +757,12 @@ function DraftRoom({
                   key={s}
                   onClick={() => {
                     setPicking(null);
-                    void send(picking, s, device);
+                    void send(
+                      picking,
+                      s,
+                      device,
+                      isEssentialFor(picking, mySquad, [team, ...future], myUsed),
+                    );
                   }}
                   style={{ animationDelay: `${60 + i * 50}ms` }}
                   className="btn-gold animate-screen rounded-md py-3 font-display text-xs font-bold uppercase"

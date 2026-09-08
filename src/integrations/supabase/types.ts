@@ -221,6 +221,7 @@ export type Database = {
           _player_id: string
           _room: string
           _round: number
+          _shared?: boolean
           _slot: string
         }
         Returns: Json
