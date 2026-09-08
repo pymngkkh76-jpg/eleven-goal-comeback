@@ -66,6 +66,25 @@ export function availableSlots(
   });
 }
 
+/**
+ * True when this player is the ONLY remaining man across the given teams who
+ * can fill one of the squad's still-empty slots. Such a player must stay
+ * selectable even if an opponent has already taken him, or the draft dead-ends.
+ */
+export function isEssentialFor(
+  p: Player,
+  squad: Squad,
+  teams: Team[],
+  usedNames: Set<string>,
+): boolean {
+  if (usedNames.has(p.name)) return false;
+  const pool = teams.flatMap((t) => t.players).filter((x) => !usedNames.has(x.name));
+  return SLOTS.filter((s) => !squad[s.id]).some(
+    (s) =>
+      accepts(s.id, p) && pool.every((x) => x.name === p.name || !accepts(s.id, x)),
+  );
+}
+
 const rnd = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = <T,>(arr: T[]) => [...arr].sort(() => Math.random() - 0.5);
 
