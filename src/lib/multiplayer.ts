@@ -143,6 +143,9 @@ export async function submitPick(
   deviceId: string,
   playerId: string,
   slot: SlotId,
+  /** Set when this player is the only man who can fill a slot the drafter
+   * still needs — he may then be shared with the opponent. */
+  shared = false,
 ): Promise<{ taken?: boolean; error?: string }> {
   const { data, error } = await supabase.rpc("mp_submit_pick", {
     _room: roomId,
@@ -150,6 +153,7 @@ export async function submitPick(
     _device: deviceId,
     _player_id: playerId,
     _slot: slot,
+    _shared: shared,
   });
   if (error) return { error: error.message };
   const res = data as unknown as PickResult;
