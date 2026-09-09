@@ -118,6 +118,73 @@ export type Database = {
         }
         Relationships: []
       }
+      mp_matches: {
+        Row: {
+          created_at: string
+          guest_name: string
+          guest_player: string
+          guest_score: number
+          host_name: string
+          host_player: string
+          host_score: number
+          id: string
+          motm_name: string | null
+          motm_nation: string | null
+          room_id: string
+          winner_player: string | null
+        }
+        Insert: {
+          created_at?: string
+          guest_name: string
+          guest_player: string
+          guest_score: number
+          host_name: string
+          host_player: string
+          host_score: number
+          id?: string
+          motm_name?: string | null
+          motm_nation?: string | null
+          room_id: string
+          winner_player?: string | null
+        }
+        Update: {
+          created_at?: string
+          guest_name?: string
+          guest_player?: string
+          guest_score?: number
+          host_name?: string
+          host_player?: string
+          host_score?: number
+          id?: string
+          motm_name?: string | null
+          motm_nation?: string | null
+          room_id?: string
+          winner_player?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_matches_guest_player_fkey"
+            columns: ["guest_player"]
+            isOneToOne: false
+            referencedRelation: "mp_players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_matches_host_player_fkey"
+            columns: ["host_player"]
+            isOneToOne: false
+            referencedRelation: "mp_players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_matches_winner_player_fkey"
+            columns: ["winner_player"]
+            isOneToOne: false
+            referencedRelation: "mp_players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mp_picks: {
         Row: {
           created_at: string
@@ -155,6 +222,92 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mp_player_stars: {
+        Row: {
+          appearance_count: number
+          first_recorded_at: string
+          player_id: string
+          star_name: string
+          star_nation: string
+          updated_at: string
+        }
+        Insert: {
+          appearance_count?: number
+          first_recorded_at?: string
+          player_id: string
+          star_name: string
+          star_nation: string
+          updated_at?: string
+        }
+        Update: {
+          appearance_count?: number
+          first_recorded_at?: string
+          player_id?: string
+          star_name?: string
+          star_nation?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_player_stars_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "mp_players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_players: {
+        Row: {
+          best_streak: number
+          created_at: string
+          current_streak: number
+          device_id: string
+          draws: number
+          fav_player_name: string | null
+          fav_player_nation: string | null
+          games: number
+          id: string
+          losses: number
+          permanent_name: string
+          permanent_name_key: string
+          updated_at: string
+          wins: number
+        }
+        Insert: {
+          best_streak?: number
+          created_at?: string
+          current_streak?: number
+          device_id: string
+          draws?: number
+          fav_player_name?: string | null
+          fav_player_nation?: string | null
+          games?: number
+          id?: string
+          losses?: number
+          permanent_name: string
+          permanent_name_key: string
+          updated_at?: string
+          wins?: number
+        }
+        Update: {
+          best_streak?: number
+          created_at?: string
+          current_streak?: number
+          device_id?: string
+          draws?: number
+          fav_player_name?: string | null
+          fav_player_nation?: string | null
+          games?: number
+          id?: string
+          losses?: number
+          permanent_name?: string
+          permanent_name_key?: string
+          updated_at?: string
+          wins?: number
+        }
+        Relationships: []
       }
       mp_rooms: {
         Row: {
@@ -203,12 +356,37 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      mp_apply_star: {
+        Args: { _name: string; _nation: string; _player: string }
+        Returns: undefined
+      }
       mp_create_room: {
         Args: { _code: string; _device: string; _name: string }
         Returns: Json
       }
       mp_join_room: {
         Args: { _code: string; _device: string; _name: string }
+        Returns: Json
+      }
+      mp_record_match: {
+        Args: {
+          _guest_device: string
+          _guest_name: string
+          _guest_score: number
+          _guest_star_name?: string
+          _guest_star_nation?: string
+          _host_device: string
+          _host_name: string
+          _host_score: number
+          _host_star_name?: string
+          _host_star_nation?: string
+          _room: string
+          _winner: string
+        }
+        Returns: Json
+      }
+      mp_register_player: {
+        Args: { _device: string; _name: string }
         Returns: Json
       }
       mp_start_draft: {

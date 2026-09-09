@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.mp_apply_star(uuid, text, text) FROM anon, authenticated, public;
