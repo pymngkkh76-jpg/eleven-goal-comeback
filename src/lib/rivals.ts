@@ -198,10 +198,10 @@ export async function recordMatch(input: {
     _host_score: input.hostScore,
     _guest_score: input.guestScore,
     _winner: input.winner,
-    _host_star_name: input.hostStar?.name ?? null,
-    _host_star_nation: input.hostStar?.nation ?? null,
-    _guest_star_name: input.guestStar?.name ?? null,
-    _guest_star_nation: input.guestStar?.nation ?? null,
+    _host_star_name: input.hostStar?.name ?? undefined,
+    _host_star_nation: input.hostStar?.nation ?? undefined,
+    _guest_star_name: input.guestStar?.name ?? undefined,
+    _guest_star_nation: input.guestStar?.nation ?? undefined,
   });
   if (error) return { error: error.message };
   const res = data as unknown as { status: string; message?: string };
