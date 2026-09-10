@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VersusRouteImport } from './routes/versus'
+import { Route as RivalsRouteImport } from './routes/rivals'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as HowToPlayRouteImport } from './routes/how-to-play'
@@ -22,6 +23,11 @@ import { Route as Char91DotmcpChar93InvokeToolToolRouteImport } from './routes/[
 const VersusRoute = VersusRouteImport.update({
   id: '/versus',
   path: '/versus',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RivalsRoute = RivalsRouteImport.update({
+  id: '/rivals',
+  path: '/rivals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlayRoute = PlayRouteImport.update({
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/how-to-play': typeof HowToPlayRoute
   '/mcp': typeof McpRoute
   '/play': typeof PlayRoute
+  '/rivals': typeof RivalsRoute
   '/versus': typeof VersusRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -85,6 +92,7 @@ export interface FileRoutesByTo {
   '/how-to-play': typeof HowToPlayRoute
   '/mcp': typeof McpRoute
   '/play': typeof PlayRoute
+  '/rivals': typeof RivalsRoute
   '/versus': typeof VersusRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -97,6 +105,7 @@ export interface FileRoutesById {
   '/how-to-play': typeof HowToPlayRoute
   '/mcp': typeof McpRoute
   '/play': typeof PlayRoute
+  '/rivals': typeof RivalsRoute
   '/versus': typeof VersusRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
     | '/how-to-play'
     | '/mcp'
     | '/play'
+    | '/rivals'
     | '/versus'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
     | '/how-to-play'
     | '/mcp'
     | '/play'
+    | '/rivals'
     | '/versus'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '/how-to-play'
     | '/mcp'
     | '/play'
+    | '/rivals'
     | '/versus'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
@@ -144,6 +156,7 @@ export interface RootRouteChildren {
   HowToPlayRoute: typeof HowToPlayRoute
   McpRoute: typeof McpRoute
   PlayRoute: typeof PlayRoute
+  RivalsRoute: typeof RivalsRoute
   VersusRoute: typeof VersusRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -157,6 +170,13 @@ declare module '@tanstack/react-router' {
       path: '/versus'
       fullPath: '/versus'
       preLoaderRoute: typeof VersusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rivals': {
+      id: '/rivals'
+      path: '/rivals'
+      fullPath: '/rivals'
+      preLoaderRoute: typeof RivalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/play': {
@@ -224,6 +244,7 @@ const rootRouteChildren: RootRouteChildren = {
   HowToPlayRoute: HowToPlayRoute,
   McpRoute: McpRoute,
   PlayRoute: PlayRoute,
+  RivalsRoute: RivalsRoute,
   VersusRoute: VersusRoute,
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
