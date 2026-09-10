@@ -137,10 +137,23 @@ function Versus() {
     if (room.status === "drafting" && (stage === "lobby" || stage === "menu")) setStage("draft");
   }, [room?.status, stage]);
 
+  if (!permLoaded) {
+    return (
+      <Shell>
+        <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Loading…</p>
+      </Shell>
+    );
+  }
+
+  if (!perm) {
+    return <PermanentGate onSaved={(p) => { setPerm(p); setName(p.permanent_name); }} />;
+  }
+
   if (!nameSaved) {
     return (
       <NameGate
-        initial={name}
+        initial={name || perm.permanent_name}
+        permanent={perm.permanent_name}
         onSave={(v) => {
           setDisplayName(v);
           setName(v);
