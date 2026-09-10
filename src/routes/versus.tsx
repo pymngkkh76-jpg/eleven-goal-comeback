@@ -722,7 +722,7 @@ function DraftRoom({
   }
 
 
-  if (stage === "end" && result) {
+  if (stage === "end" && result && versus) {
     return (
       <VersusEnd
         result={result}
@@ -732,6 +732,18 @@ function DraftRoom({
         oppName={oppName}
         rating={myStrength.rating}
         chem={myStrength.chem}
+        record={{
+          roomId: room.id,
+          hostDevice: room.host_device,
+          guestDevice: room.guest_device,
+          hostName: room.host_name,
+          guestName: room.guest_name ?? "Opponent",
+          hostScore: versus.home,
+          guestScore: versus.away,
+          winner: versus.winner === "home" ? "host" : "guest",
+          hostStar: starOf(hostSquad, versus.contributions),
+          guestStar: starOf(guestSquad, versus.contributions),
+        }}
       />
     );
   }
