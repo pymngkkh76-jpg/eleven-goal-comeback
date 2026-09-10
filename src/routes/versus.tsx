@@ -248,7 +248,67 @@ function Versus() {
 
 /* ---------------- name gate ---------------- */
 
-function NameGate({ initial, onSave }: { initial: string; onSave: (v: string) => void }) {
+function PermanentGate({ onSaved }: { onSaved: (p: RivalPlayer) => void }) {
+  const [value, setValue] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const problem = validatePermanentName(value);
+    if (problem) return setErr(problem);
+    setBusy(true);
+    const res = await registerPlayer(value);
+    setBusy(false);
+    if (res.player) return onSaved(res.player);
+    setErr(res.error ?? "Could not save your name.");
+  };
+
+  return (
+    <Shell>
+      <div className="animate-screen">
+        <p className="text-[10px] uppercase tracking-[0.4em] text-gold-soft/70">Friend Mode</p>
+        <h1 className="text-gradient-gold mt-3 font-display text-3xl font-bold">
+          ENTER YOUR PERMANENT GAME NAME
+        </h1>
+        <p className="mt-3 text-sm text-foreground/70">
+          This name is yours for good — every win, loss and streak is recorded against it in the Hall
+          of Rivals. You are asked only once.
+        </p>
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          maxLength={16}
+          placeholder="Permanent name"
+          className="mt-6 w-full rounded-md border border-border bg-background/60 px-4 py-3 text-sm outline-none focus:border-gold"
+        />
+        {err && <p className="mt-2 text-[11px] text-destructive">{err}</p>}
+        <button
+          disabled={busy}
+          onClick={() => void save()}
+          className="btn-gold mt-5 w-full rounded-md py-4 font-display text-sm font-bold uppercase disabled:opacity-50"
+        >
+          {busy ? "Saving…" : "Claim Name"}
+        </button>
+        <Link
+          to="/"
+          className="btn-ghost-gold mt-3 block rounded-md py-3 text-center text-[11px] font-medium uppercase"
+        >
+          Home
+        </Link>
+      </div>
+    </Shell>
+  );
+}
+
+function NameGate({
+  initial,
+  permanent,
+  onSave,
+}: {
+  initial: string;
+  permanent: string;
+  onSave: (v: string) => void;
+}) {
   const [value, setValue] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
   return (
@@ -256,7 +316,8 @@ function NameGate({ initial, onSave }: { initial: string; onSave: (v: string) =>
       <div className="animate-screen">
         <h1 className="text-gradient-gold font-display text-3xl font-bold">Play vs Enemy</h1>
         <p className="mt-2 text-sm text-foreground/70">
-          Choose the name your opponent will see. You can change it later.
+          Pick the name your opponent sees this game. Your record always stays with{" "}
+          <span className="text-gold">{permanent}</span>.
         </p>
         <input
           value={value}
