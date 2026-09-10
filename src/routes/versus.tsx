@@ -31,7 +31,6 @@ import {
   fetchPicks,
   fetchRoom,
   getDeviceId,
-  getDisplayName,
   joinRoom,
   setDisplayName,
   startDraft,
@@ -41,6 +40,14 @@ import {
   type Pick,
   type Room,
 } from "@/lib/multiplayer";
+import {
+  fetchMyPlayer,
+  recordMatch,
+  registerPlayer,
+  starOf,
+  validatePermanentName,
+  type RivalPlayer,
+} from "@/lib/rivals";
 
 export const Route = createFileRoute("/versus")({
   head: () => ({
