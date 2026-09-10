@@ -991,6 +991,19 @@ function VersusMatchView({
   );
 }
 
+interface RecordInput {
+  roomId: string;
+  hostDevice: string;
+  guestDevice: string | null;
+  hostName: string;
+  guestName: string;
+  hostScore: number;
+  guestScore: number;
+  winner: "host" | "guest" | "draw";
+  hostStar: Player | null;
+  guestStar: Player | null;
+}
+
 function VersusEnd({
   result,
   mySquad,
@@ -999,6 +1012,7 @@ function VersusEnd({
   oppName,
   rating,
   chem,
+  record,
 }: {
   result: MatchResult;
   mySquad: Squad;
@@ -1007,7 +1021,17 @@ function VersusEnd({
   oppName: string;
   rating: number;
   chem: number;
+  record: RecordInput;
 }) {
+  // Saved once per room; the database routine ignores repeat submissions, so it
+  // is safe for both devices to send it.
+  const savedRef = useRef(false);
+  useEffect(() => {
+    if (savedRef.current || !record.guestDevice) return;
+    savedRef.current = true;
+    void recordMatch({ ...record, guestDevice: record.guestDevice });
+  }, [record]);
+
   const copy = useMemo(() => versusCopy(result), [result]);
   const badges = useMemo(() => {
     const map: Record<string, string> = {};
