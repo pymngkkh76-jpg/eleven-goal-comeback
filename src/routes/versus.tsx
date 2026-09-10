@@ -96,14 +96,20 @@ function Versus() {
   const [picks, setPicks] = useState<Pick[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [device, setDevice] = useState("");
+  const [perm, setPerm] = useState<RivalPlayer | null>(null);
+  const [permLoaded, setPermLoaded] = useState(false);
 
   useEffect(() => {
     setDevice(getDeviceId());
-    const saved = getDisplayName();
-    if (saved) {
-      setName(saved);
-      setNameSaved(true);
-    }
+    fetchMyPlayer()
+      .then((p) => {
+        if (p) {
+          setPerm(p);
+          setName(p.permanent_name);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => setPermLoaded(true));
   }, []);
 
   const refresh = useCallback(async (roomId: string) => {
