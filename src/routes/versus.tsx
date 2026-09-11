@@ -1145,6 +1145,12 @@ function VersusEnd({
           Rematch
         </button>
         <Link
+          to="/rivals"
+          className="btn-ghost-gold block rounded-md py-3 text-center text-[11px] font-medium uppercase"
+        >
+          Hall of Rivals
+        </Link>
+        <Link
           to="/"
           className="btn-ghost-gold block rounded-md py-3 text-center text-[11px] font-medium uppercase"
         >
