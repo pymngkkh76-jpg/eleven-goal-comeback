@@ -219,7 +219,10 @@ function Rankings({ ranked, me }: { ranked: RivalPlayer[] | null; me: RivalPlaye
         {me && !inBoard && (
           <div className="pt-3">
             <p className="mb-1.5 px-3 text-[8px] uppercase tracking-[0.2em] text-muted-foreground">
-              You · {RANKED_MIN_GAMES - me.games > 0 ? `${RANKED_MIN_GAMES - me.games} games to rank` : "unranked"}
+              You ·{" "}
+              {RANKED_MIN_GAMES - me.games > 0
+                ? `${RANKED_MIN_GAMES - me.games} games to rank`
+                : "unranked"}
             </p>
             <Row rank={null} p={me} isMe delay={0} />
           </div>
@@ -292,7 +295,11 @@ function Friends({ friends }: { friends: RivalFriend[] | null }) {
             <span>·</span>
             <span
               className={
-                f.lastResult === "won" ? "text-gold" : f.lastResult === "lost" ? "text-destructive" : ""
+                f.lastResult === "won"
+                  ? "text-gold"
+                  : f.lastResult === "lost"
+                    ? "text-destructive"
+                    : ""
               }
             >
               Last: {f.lastResult} {f.lastScore}
@@ -322,8 +329,12 @@ function MyRecord({ me, friends }: { me: RivalPlayer | null; friends: RivalFrien
   return (
     <div className="mt-8">
       <div className="glass-card rounded-xl p-5 text-center">
-        <p className="text-[9px] uppercase tracking-[0.35em] text-muted-foreground">Permanent name</p>
-        <p className="text-gradient-gold mt-1 font-display text-2xl font-black">{me.permanent_name}</p>
+        <p className="text-[9px] uppercase tracking-[0.35em] text-muted-foreground">
+          Permanent name
+        </p>
+        <p className="text-gradient-gold mt-1 font-display text-2xl font-black">
+          {me.permanent_name}
+        </p>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
@@ -337,7 +348,9 @@ function MyRecord({ me, friends }: { me: RivalPlayer | null; friends: RivalFrien
 
       <div className="mt-4 space-y-2">
         <div className="flex items-center gap-3 rounded-lg border border-gold/40 px-4 py-3">
-          <span className="text-[9px] uppercase tracking-[0.25em] text-muted-foreground">Fav Player</span>
+          <span className="text-[9px] uppercase tracking-[0.25em] text-muted-foreground">
+            Fav Player
+          </span>
           <span className="ml-auto flex min-w-0 items-center gap-2 text-[12px] text-foreground">
             {me.fav_player_nation && <Flag nation={me.fav_player_nation} size={16} />}
             <span className="min-w-0 truncate">{me.fav_player_name ?? "—"}</span>
