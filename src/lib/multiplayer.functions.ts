@@ -3,8 +3,17 @@ import { z } from "zod";
 
 const deviceId = z.string().uuid();
 const roomId = z.string().uuid();
-const displayName = z.string().trim().min(2).max(16).regex(/^[A-Za-z0-9 _-]+$/);
-const roomCode = z.string().trim().regex(/^[A-Za-z0-9]{6}$/).transform((value) => value.toUpperCase());
+const displayName = z
+  .string()
+  .trim()
+  .min(2)
+  .max(16)
+  .regex(/^[A-Za-z0-9 _-]+$/);
+const roomCode = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9]{6}$/)
+  .transform((value) => value.toUpperCase());
 const slot = z.enum(["GK", "LB", "LCB", "RCB", "RB", "LCM", "CDM", "RCM", "LW", "ST", "RW"]);
 const permanentName = displayName;
 const starName = z.string().trim().min(1).max(80).optional();
@@ -47,7 +56,13 @@ export const joinRoomServer = createServerFn({ method: "POST" })
 
 export const startDraftServer = createServerFn({ method: "POST" })
   .inputValidator((data) =>
-    z.object({ room: roomId, device: deviceId, teamIds: z.array(z.string().min(1).max(80)).length(11) }).parse(data),
+    z
+      .object({
+        room: roomId,
+        device: deviceId,
+        teamIds: z.array(z.string().min(1).max(80)).length(11),
+      })
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const client = await admin();

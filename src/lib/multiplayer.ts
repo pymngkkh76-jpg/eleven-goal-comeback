@@ -75,7 +75,9 @@ export async function createRoom(name: string): Promise<{ room?: Room; error?: s
     const code = generateRoomCode();
     let res: RpcResult;
     try {
-      res = (await createRoomServer({ data: { device: getDeviceId(), name, code } })) as unknown as RpcResult;
+      res = (await createRoomServer({
+        data: { device: getDeviceId(), name, code },
+      })) as unknown as RpcResult;
     } catch {
       return { error: failure };
     }
@@ -86,11 +88,15 @@ export async function createRoom(name: string): Promise<{ room?: Room; error?: s
   return { error: failure };
 }
 
-
-export async function joinRoom(code: string, name: string): Promise<{ room?: Room; error?: string }> {
+export async function joinRoom(
+  code: string,
+  name: string,
+): Promise<{ room?: Room; error?: string }> {
   let res: RpcResult;
   try {
-    res = (await joinRoomServer({ data: { code, device: getDeviceId(), name } })) as unknown as RpcResult;
+    res = (await joinRoomServer({
+      data: { code, device: getDeviceId(), name },
+    })) as unknown as RpcResult;
   } catch {
     return { error: "Could not join the room." };
   }
@@ -104,11 +110,14 @@ export async function startDraft(
 ): Promise<{ room?: Room; error?: string }> {
   let res: RpcResult;
   try {
-    res = (await startDraftServer({ data: { room: roomId, device: getDeviceId(), teamIds } })) as unknown as RpcResult;
+    res = (await startDraftServer({
+      data: { room: roomId, device: getDeviceId(), teamIds },
+    })) as unknown as RpcResult;
   } catch {
     return { error: "Could not start the draft." };
   }
-  if (res.status !== "ok" || !res.room) return { error: res.message ?? "Could not start the draft." };
+  if (res.status !== "ok" || !res.room)
+    return { error: res.message ?? "Could not start the draft." };
   return { room: normalize(res.room) };
 }
 
@@ -152,11 +161,7 @@ export async function submitPick(
 }
 
 /** Live room + pick updates. Returns an unsubscribe function. */
-export function subscribeRoom(
-  roomId: string,
-  onRoom: (room: Room) => void,
-  onPick: () => void,
-) {
+export function subscribeRoom(roomId: string, onRoom: (room: Room) => void, onPick: () => void) {
   void roomId;
   void onRoom;
   void onPick;

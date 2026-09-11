@@ -5,10 +5,9 @@ import searchPlayers from "./tools/search-players";
 import gameRules from "./tools/game-rules";
 import hallOfLegends from "./tools/hall-of-legends";
 
-const supabaseUrl = (process.env.SUPABASE_URL ?? "https://kuqmzjfklbnxvmxsggzt.supabase.co").replace(
-  /\/+$/,
-  "",
-);
+const supabaseUrl = (
+  process.env.SUPABASE_URL ?? "https://kuqmzjfklbnxvmxsggzt.supabase.co"
+).replace(/\/+$/, "");
 
 export default defineMcp({
   name: "the-comeback",
