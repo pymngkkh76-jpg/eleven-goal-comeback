@@ -6,6 +6,9 @@ const roomId = z.string().uuid();
 const displayName = z.string().trim().min(2).max(16).regex(/^[A-Za-z0-9 _-]+$/);
 const roomCode = z.string().trim().regex(/^[A-Za-z0-9]{6}$/).transform((value) => value.toUpperCase());
 const slot = z.enum(["GK", "LB", "LCB", "RCB", "RB", "LCM", "CDM", "RCM", "LW", "ST", "RW"]);
+const permanentName = displayName;
+const starName = z.string().trim().min(1).max(80).optional();
+const starNation = z.string().trim().min(1).max(60).optional();
 
 async function admin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -102,5 +105,56 @@ export const submitPickServer = createServerFn({ method: "POST" })
       _shared: data.shared,
     });
     if (error) throw new Error("Unable to submit pick.");
+    return result;
+  });
+
+export const registerPlayerServer = createServerFn({ method: "POST" })
+  .inputValidator((data) => z.object({ device: deviceId, name: permanentName }).parse(data))
+  .handler(async ({ data }) => {
+    const client = await admin();
+    const { data: result, error } = await client.rpc("mp_register_player", {
+      _device: data.device,
+      _name: data.name,
+    });
+    if (error) throw new Error("Unable to register player.");
+    return result;
+  });
+
+export const recordMatchServer = createServerFn({ method: "POST" })
+  .inputValidator((data) =>
+    z
+      .object({
+        room: roomId,
+        hostDevice: deviceId,
+        guestDevice: deviceId,
+        hostName: displayName,
+        guestName: displayName,
+        hostScore: z.number().int().min(0).max(30),
+        guestScore: z.number().int().min(0).max(30),
+        winner: z.enum(["host", "guest", "draw"]),
+        hostStarName: starName,
+        hostStarNation: starNation,
+        guestStarName: starName,
+        guestStarNation: starNation,
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
+    const client = await admin();
+    const { data: result, error } = await client.rpc("mp_record_match", {
+      _room: data.room,
+      _host_device: data.hostDevice,
+      _guest_device: data.guestDevice,
+      _host_name: data.hostName,
+      _guest_name: data.guestName,
+      _host_score: data.hostScore,
+      _guest_score: data.guestScore,
+      _winner: data.winner,
+      _host_star_name: data.hostStarName,
+      _host_star_nation: data.hostStarNation,
+      _guest_star_name: data.guestStarName,
+      _guest_star_nation: data.guestStarNation,
+    });
+    if (error) throw new Error("Unable to record match.");
     return result;
   });

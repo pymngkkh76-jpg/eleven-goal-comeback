@@ -1,4 +1,3 @@
-import { supabase } from "@/integrations/supabase/client";
 import { getDeviceId } from "@/lib/legends";
 import type { SlotId } from "@/game/engine";
 import {
@@ -76,7 +75,7 @@ export async function createRoom(name: string): Promise<{ room?: Room; error?: s
     const code = generateRoomCode();
     let res: RpcResult;
     try {
-      res = (await createRoomServer({ data: { device: getDeviceId(), name, code } })) as RpcResult;
+      res = (await createRoomServer({ data: { device: getDeviceId(), name, code } })) as unknown as RpcResult;
     } catch {
       return { error: failure };
     }
@@ -91,7 +90,7 @@ export async function createRoom(name: string): Promise<{ room?: Room; error?: s
 export async function joinRoom(code: string, name: string): Promise<{ room?: Room; error?: string }> {
   let res: RpcResult;
   try {
-    res = (await joinRoomServer({ data: { code, device: getDeviceId(), name } })) as RpcResult;
+    res = (await joinRoomServer({ data: { code, device: getDeviceId(), name } })) as unknown as RpcResult;
   } catch {
     return { error: "Could not join the room." };
   }
@@ -105,7 +104,7 @@ export async function startDraft(
 ): Promise<{ room?: Room; error?: string }> {
   let res: RpcResult;
   try {
-    res = (await startDraftServer({ data: { room: roomId, device: getDeviceId(), teamIds } })) as RpcResult;
+    res = (await startDraftServer({ data: { room: roomId, device: getDeviceId(), teamIds } })) as unknown as RpcResult;
   } catch {
     return { error: "Could not start the draft." };
   }

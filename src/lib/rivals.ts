@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getDeviceId } from "@/lib/legends";
 import type { Player } from "@/game/data";
 import type { Contribution, Squad } from "@/game/engine";
+import { recordMatchServer, registerPlayerServer } from "@/lib/multiplayer.functions";
 
 export interface RivalPlayer {
   id: string;
@@ -64,12 +65,14 @@ export function validatePermanentName(name: string): string | null {
 export async function registerPlayer(
   name: string,
 ): Promise<{ player?: RivalPlayer; taken?: boolean; error?: string }> {
-  const { data, error } = await supabase.rpc("mp_register_player", {
-    _device: getDeviceId(),
-    _name: name.trim(),
-  });
-  if (error) return { error: "Could not save your name. Please try again." };
-  const res = data as unknown as { status: string; message?: string; player?: RivalPlayer };
+  let res: { status: string; message?: string; player?: RivalPlayer };
+  try {
+    res = (await registerPlayerServer({
+      data: { device: getDeviceId(), name },
+    })) as unknown as typeof res;
+  } catch {
+    return { error: "Could not save your name. Please try again." };
+  }
   if (res.status === "taken") return { taken: true, error: res.message };
   if (res.status !== "ok" || !res.player)
     return { error: res.message ?? "Could not save your name." };
@@ -190,22 +193,27 @@ export async function recordMatch(input: {
   hostStar?: Player | null;
   guestStar?: Player | null;
 }): Promise<{ error?: string }> {
-  const { data, error } = await supabase.rpc("mp_record_match", {
-    _room: input.roomId,
-    _host_device: input.hostDevice,
-    _guest_device: input.guestDevice,
-    _host_name: input.hostName,
-    _guest_name: input.guestName,
-    _host_score: input.hostScore,
-    _guest_score: input.guestScore,
-    _winner: input.winner,
-    _host_star_name: input.hostStar?.name ?? undefined,
-    _host_star_nation: input.hostStar?.nation ?? undefined,
-    _guest_star_name: input.guestStar?.name ?? undefined,
-    _guest_star_nation: input.guestStar?.nation ?? undefined,
-  });
-  if (error) return { error: error.message };
-  const res = data as unknown as { status: string; message?: string };
+  let res: { status: string; message?: string };
+  try {
+    res = (await recordMatchServer({
+      data: {
+        room: input.roomId,
+        hostDevice: input.hostDevice,
+        guestDevice: input.guestDevice,
+        hostName: input.hostName,
+        guestName: input.guestName,
+        hostScore: input.hostScore,
+        guestScore: input.guestScore,
+        winner: input.winner,
+        hostStarName: input.hostStar?.name,
+        hostStarNation: input.hostStar?.nation,
+        guestStarName: input.guestStar?.name,
+        guestStarNation: input.guestStar?.nation,
+      },
+    })) as unknown as typeof res;
+  } catch {
+    return { error: "Could not record the match." };
+  }
   if (res.status !== "ok") return { error: res.message ?? "Could not record the match." };
   return {};
 }
