@@ -1,6 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getDeviceId } from "@/lib/legends";
 import type { SlotId } from "@/game/engine";
+import {
+  createRoomServer,
+  joinRoomServer,
+  readRoomServer,
+  startDraftServer,
+  submitPickServer,
+} from "@/lib/multiplayer.functions";
 
 export interface Room {
   id: string;
@@ -63,25 +70,16 @@ export function generateRoomCode(): string {
   return out;
 }
 
-async function codeExists(code: string): Promise<boolean> {
-  const { data, error } = await supabase.from("mp_rooms").select("code").eq("code", code).maybeSingle();
-  if (error) return false;
-  return Boolean(data);
-}
-
 export async function createRoom(name: string): Promise<{ room?: Room; error?: string }> {
   const failure = "Unable to create room. Please try again.";
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const code = generateRoomCode();
-    if (await codeExists(code)) continue;
-
-    const { data, error } = await supabase.rpc("mp_create_room", {
-      _device: getDeviceId(),
-      _name: name.trim(),
-      _code: code,
-    });
-    if (error) return { error: failure };
-    const res = data as unknown as RpcResult;
+    let res: RpcResult;
+    try {
+      res = (await createRoomServer({ data: { device: getDeviceId(), name, code } })) as RpcResult;
+    } catch {
+      return { error: failure };
+    }
     if (res.status === "taken") continue;
     if (res.status !== "ok" || !res.room) return { error: res.message ?? failure };
     return { room: normalize(res.room) };
@@ -91,13 +89,12 @@ export async function createRoom(name: string): Promise<{ room?: Room; error?: s
 
 
 export async function joinRoom(code: string, name: string): Promise<{ room?: Room; error?: string }> {
-  const { data, error } = await supabase.rpc("mp_join_room", {
-    _code: code.trim().toUpperCase(),
-    _device: getDeviceId(),
-    _name: name.trim(),
-  });
-  if (error) return { error: error.message };
-  const res = data as unknown as RpcResult;
+  let res: RpcResult;
+  try {
+    res = (await joinRoomServer({ data: { code, device: getDeviceId(), name } })) as RpcResult;
+  } catch {
+    return { error: "Could not join the room." };
+  }
   if (res.status !== "ok" || !res.room) return { error: res.message ?? "Could not join the room." };
   return { room: normalize(res.room) };
 }
@@ -106,29 +103,24 @@ export async function startDraft(
   roomId: string,
   teamIds: string[],
 ): Promise<{ room?: Room; error?: string }> {
-  const { data, error } = await supabase.rpc("mp_start_draft", {
-    _room: roomId,
-    _device: getDeviceId(),
-    _team_ids: teamIds,
-  });
-  if (error) return { error: error.message };
-  const res = data as unknown as RpcResult;
+  let res: RpcResult;
+  try {
+    res = (await startDraftServer({ data: { room: roomId, device: getDeviceId(), teamIds } })) as RpcResult;
+  } catch {
+    return { error: "Could not start the draft." };
+  }
   if (res.status !== "ok" || !res.room) return { error: res.message ?? "Could not start the draft." };
   return { room: normalize(res.room) };
 }
 
 export async function fetchRoom(roomId: string): Promise<Room | null> {
-  const { data } = await supabase.from("mp_rooms").select("*").eq("id", roomId).maybeSingle();
-  return data ? normalize(data as unknown as Room) : null;
+  const data = await readRoomServer({ data: { room: roomId, device: getDeviceId() } });
+  return data?.room ? normalize(data.room as unknown as Room) : null;
 }
 
 export async function fetchPicks(roomId: string): Promise<Pick[]> {
-  const { data } = await supabase
-    .from("mp_picks")
-    .select("round, device_id, player_id, slot, created_at")
-    .eq("room_id", roomId)
-    .order("round", { ascending: true });
-  return (data ?? []) as unknown as Pick[];
+  const data = await readRoomServer({ data: { room: roomId, device: getDeviceId() } });
+  return (data?.picks ?? []) as unknown as Pick[];
 }
 
 type PickResult = { status: string; message?: string; player_id?: string; slot?: SlotId };
@@ -147,16 +139,14 @@ export async function submitPick(
    * still needs — he may then be shared with the opponent. */
   shared = false,
 ): Promise<{ taken?: boolean; error?: string }> {
-  const { data, error } = await supabase.rpc("mp_submit_pick", {
-    _room: roomId,
-    _round: round,
-    _device: deviceId,
-    _player_id: playerId,
-    _slot: slot,
-    _shared: shared,
-  });
-  if (error) return { error: error.message };
-  const res = data as unknown as PickResult;
+  let res: PickResult;
+  try {
+    res = (await submitPickServer({
+      data: { room: roomId, round, device: deviceId, playerId, slot, shared },
+    })) as PickResult;
+  } catch {
+    return { error: "That pick did not land." };
+  }
   if (res.status === "taken") return { taken: true, error: res.message };
   if (res.status !== "ok") return { error: res.message ?? "That pick did not land." };
   return {};
@@ -168,24 +158,8 @@ export function subscribeRoom(
   onRoom: (room: Room) => void,
   onPick: () => void,
 ) {
-  const channel = supabase
-    .channel(`mp-room-${roomId}`)
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "mp_rooms", filter: `id=eq.${roomId}` },
-      (payload) => {
-        const row = payload.new as unknown as Room;
-        if (row?.id) onRoom(normalize(row));
-      },
-    )
-    .on(
-      "postgres_changes",
-      { event: "INSERT", schema: "public", table: "mp_picks", filter: `room_id=eq.${roomId}` },
-      () => onPick(),
-    )
-    .subscribe();
-
-  return () => {
-    void supabase.removeChannel(channel);
-  };
+  void roomId;
+  void onRoom;
+  void onPick;
+  return () => undefined;
 }
