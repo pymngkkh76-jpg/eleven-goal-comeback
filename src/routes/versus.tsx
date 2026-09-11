@@ -76,7 +76,6 @@ const KICKOFF_SECONDS = 10;
 const MS_PER_MINUTE = 100;
 const FULL_TIME_HOLD_MS = 1800;
 
-
 type Stage = "menu" | "lobby" | "draft" | "review" | "match" | "end";
 
 function squadFrom(picks: Pick[]): Squad {
@@ -146,7 +145,14 @@ function Versus() {
   }
 
   if (!perm) {
-    return <PermanentGate onSaved={(p) => { setPerm(p); setName(p.permanent_name); }} />;
+    return (
+      <PermanentGate
+        onSaved={(p) => {
+          setPerm(p);
+          setName(p.permanent_name);
+        }}
+      />
+    );
   }
 
   if (!nameSaved) {
@@ -271,8 +277,8 @@ function PermanentGate({ onSaved }: { onSaved: (p: RivalPlayer) => void }) {
           ENTER YOUR PERMANENT GAME NAME
         </h1>
         <p className="mt-3 text-sm text-foreground/70">
-          This name is yours for good — every win, loss and streak is recorded against it in the Hall
-          of Rivals. You are asked only once.
+          This name is yours for good — every win, loss and streak is recorded against it in the
+          Hall of Rivals. You are asked only once.
         </p>
         <input
           value={value}
@@ -586,7 +592,9 @@ function DraftRoom({
   const myPickThisRound = myPicks.find((p) => p.round === round) ?? null;
   const oppPickThisRound = oppPicks.find((p) => p.round === round) ?? null;
 
-  const [reveal, setReveal] = useState<{ round: number; mine: Player; theirs: Player } | null>(null);
+  const [reveal, setReveal] = useState<{ round: number; mine: Player; theirs: Player } | null>(
+    null,
+  );
   const revealedRef = useRef(-1);
   const [picking, setPicking] = useState<Player | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -620,7 +628,10 @@ function DraftRoom({
 
   const team = teams[Math.min(round, 10)];
   const future = teams.slice(round + 1);
-  const myUsed = useMemo(() => new Set((Object.values(mySquad) as Player[]).map((p) => p.name)), [mySquad]);
+  const myUsed = useMemo(
+    () => new Set((Object.values(mySquad) as Player[]).map((p) => p.name)),
+    [mySquad],
+  );
 
   const send = useCallback(
     async (p: Player, slot: SlotId, forDevice: string, shared = false) => {
@@ -629,7 +640,6 @@ function DraftRoom({
     },
     [room.id, round, onPicked],
   );
-
 
   useEffect(() => {
     if (round > 10 && stage === "draft" && !reveal) setStage("review");
@@ -699,7 +709,9 @@ function DraftRoom({
             {oppName}: {oppStrength.rating} rating · {oppStrength.chem} chemistry
           </p>
           <div className="glass-card mt-8 w-full rounded-md py-4 text-center">
-            <p className="text-[9px] uppercase tracking-[0.35em] text-muted-foreground">Kickoff in</p>
+            <p className="text-[9px] uppercase tracking-[0.35em] text-muted-foreground">
+              Kickoff in
+            </p>
             <p className="text-gradient-gold font-display text-4xl font-bold tabular-nums">
               {kickoffIn}
             </p>
@@ -720,7 +732,6 @@ function DraftRoom({
       />
     );
   }
-
 
   if (stage === "end" && result && versus) {
     return (
@@ -761,13 +772,14 @@ function DraftRoom({
         </div>
         <div className="h-px w-full bg-border" />
 
-
         <div className="mt-4">
           <OpponentRibbon name={oppName} squad={oppSquad} />
         </div>
 
         <div key={team.id} className="animate-screen mt-5">
-          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">{team.club}</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-foreground">
+            {team.club}
+          </h1>
           <p className="text-xs uppercase tracking-[0.3em] text-gold">{team.season}</p>
 
           <div className="mt-4 grid gap-2">
@@ -801,7 +813,9 @@ function DraftRoom({
                 >
                   <Flag nation={p.nation} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
+                    <span className="block truncate text-sm font-medium text-foreground">
+                      {p.name}
+                    </span>
                     <span className="block text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                       {blocked
                         ? `Taken by ${oppName}`
@@ -829,7 +843,9 @@ function DraftRoom({
         </div>
 
         <div className="mt-4">
-          <p className="mb-2 text-[10px] uppercase tracking-[0.35em] text-muted-foreground">Your XI</p>
+          <p className="mb-2 text-[10px] uppercase tracking-[0.35em] text-muted-foreground">
+            Your XI
+          </p>
           <div className="mx-auto max-w-[280px]">
             <Pitch squad={mySquad} compact />
           </div>
@@ -883,7 +899,9 @@ function DraftRoom({
       {reveal && (
         <div className="animate-fade-fast fixed inset-0 z-50 flex items-center justify-center bg-background/85 p-6 backdrop-blur-sm">
           <div className="glass-card animate-pop w-full max-w-sm rounded-xl p-6 text-center">
-            <p className="text-[10px] uppercase tracking-[0.35em] text-gold">Round {reveal.round + 1} reveal</p>
+            <p className="text-[10px] uppercase tracking-[0.35em] text-gold">
+              Round {reveal.round + 1} reveal
+            </p>
             <RevealRow label={`${myName} selected`} player={reveal.mine} />
             <RevealRow label={`${oppName} selected`} player={reveal.theirs} />
           </div>
@@ -984,7 +1002,6 @@ function VersusMatchView({
           <p className="mt-6 text-center text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
             Live · both managers watching
           </p>
-
         )}
       </Shell>
     </div>

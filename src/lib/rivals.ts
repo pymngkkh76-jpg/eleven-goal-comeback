@@ -71,7 +71,8 @@ export async function registerPlayer(
   if (error) return { error: "Could not save your name. Please try again." };
   const res = data as unknown as { status: string; message?: string; player?: RivalPlayer };
   if (res.status === "taken") return { taken: true, error: res.message };
-  if (res.status !== "ok" || !res.player) return { error: res.message ?? "Could not save your name." };
+  if (res.status !== "ok" || !res.player)
+    return { error: res.message ?? "Could not save your name." };
   cachePermanentName(res.player.permanent_name);
   return { player: res.player };
 }
