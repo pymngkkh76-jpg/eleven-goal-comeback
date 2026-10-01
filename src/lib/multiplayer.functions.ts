@@ -26,7 +26,9 @@ async function admin() {
 
 export const createRoomServer = createServerFn({ method: "POST" })
   .inputValidator((data) =>
-    z.object({ device: deviceId, name: displayName, code: roomCode }).parse(data),
+    z
+      .object({ device: deviceId, name: displayName, code: roomCode, mode: z.enum(["classic", "ucl"]).default("classic") })
+      .parse(data),
   )
   .handler(async ({ data }) => {
     const client = await admin();
@@ -34,6 +36,7 @@ export const createRoomServer = createServerFn({ method: "POST" })
       _device: data.device,
       _name: data.name,
       _code: data.code,
+      _mode: data.mode,
     });
     if (error) throw new Error("Unable to create room.");
     return result;

@@ -1,14 +1,18 @@
 import { SLOTS, type Squad } from "@/game/engine";
+import { Crest } from "@/components/Crest";
 import { Flag } from "@/components/Flag";
+import { uclTeamCrest } from "@/game/ucl/adapter";
 
 export function Pitch({
   squad,
   compact = false,
   badges,
+  ucl = false,
 }: {
   squad: Squad;
   compact?: boolean;
   badges?: Record<string, string>;
+  ucl?: boolean;
 }) {
   return (
     <div
@@ -22,6 +26,7 @@ export function Pitch({
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-[18%] w-[26%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" />
       {SLOTS.map((s) => {
         const p = squad[s.id];
+        const crest = p && ucl ? uclTeamCrest(p) : null;
         return (
           <div
             key={s.id}
@@ -33,7 +38,15 @@ export function Pitch({
                 p ? "border-gold/60 bg-background/80" : "border-dashed border-border bg-background/40"
               } ${compact ? "h-7 w-7" : "h-9 w-9"}`}
             >
-              {p ? <Flag nation={p.nation} size={compact ? 16 : 20} /> : s.label}
+              {p ? (
+                crest ? (
+                  <Crest src={crest} alt={p.club} size={compact ? 16 : 20} />
+                ) : (
+                  <Flag nation={p.nation} size={compact ? 16 : 20} />
+                )
+              ) : (
+                s.label
+              )}
             </div>
             {p && (
               <div className="mt-1 truncate text-[9px] leading-tight text-foreground/85 sm:text-[10px]">

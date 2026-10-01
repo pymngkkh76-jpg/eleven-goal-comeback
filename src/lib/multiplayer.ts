@@ -18,6 +18,7 @@ export interface Room {
   status: string;
   team_ids: string[];
   started_at: string | null;
+  mode: "classic" | "ucl";
 }
 
 export interface Pick {
@@ -51,7 +52,11 @@ export { getDeviceId };
 type RpcResult = { status: string; message?: string; room?: Room };
 
 function normalize(room: Room): Room {
-  return { ...room, team_ids: Array.isArray(room.team_ids) ? room.team_ids : [] };
+  return {
+    ...room,
+    team_ids: Array.isArray(room.team_ids) ? room.team_ids : [],
+    mode: room.mode === "ucl" ? "ucl" : "classic",
+  };
 }
 
 const CODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -69,14 +74,17 @@ export function generateRoomCode(): string {
   return out;
 }
 
-export async function createRoom(name: string): Promise<{ room?: Room; error?: string }> {
+export async function createRoom(
+  name: string,
+  mode: "classic" | "ucl" = "classic",
+): Promise<{ room?: Room; error?: string }> {
   const failure = "Unable to create room. Please try again.";
   for (let attempt = 0; attempt < 12; attempt += 1) {
     const code = generateRoomCode();
     let res: RpcResult;
     try {
       res = (await createRoomServer({
-        data: { device: getDeviceId(), name, code },
+        data: { device: getDeviceId(), name, code, mode },
       })) as unknown as RpcResult;
     } catch {
       return { error: failure };

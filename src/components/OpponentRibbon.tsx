@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { Crest } from "@/components/Crest";
 import { Flag } from "@/components/Flag";
 import { Pitch } from "@/components/Pitch";
 import { SLOTS, type Squad, type SlotId } from "@/game/engine";
 import type { Player } from "@/game/data";
+import { uclTeamCrest } from "@/game/ucl/adapter";
 
-export function OpponentRibbon({ name, squad }: { name: string; squad: Squad }) {
+export function OpponentRibbon({ name, squad, ucl = false }: { name: string; squad: Squad; ucl?: boolean }) {
   const [open, setOpen] = useState(false);
   const entries = (Object.entries(squad) as [SlotId, Player][]).sort(
     (a, b) => SLOTS.findIndex((s) => s.id === a[0]) - SLOTS.findIndex((s) => s.id === b[0]),
@@ -29,20 +31,23 @@ export function OpponentRibbon({ name, squad }: { name: string; squad: Squad }) 
           <p className="mt-1 text-[11px] text-foreground/45">No picks yet</p>
         ) : (
           <div className="mt-1.5 flex gap-2 overflow-x-auto pb-1">
-            {entries.map(([slot, p]) => (
-              <div
-                key={slot}
-                className="animate-pop flex shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-background/40 px-2 py-1"
-              >
-                <Flag nation={p.nation} size={16} />
-                <span className="max-w-[92px] truncate text-[11px] text-foreground/85">
-                  {p.name.split(" ").slice(-1)[0]}
-                </span>
-                <span className="text-[9px] uppercase tracking-widest text-gold">
-                  {SLOTS.find((s) => s.id === slot)!.label}
-                </span>
-              </div>
-            ))}
+            {entries.map(([slot, p]) => {
+              const crest = ucl ? uclTeamCrest(p) : null;
+              return (
+                <div
+                  key={slot}
+                  className="animate-pop flex shrink-0 items-center gap-1.5 rounded-full border border-border/70 bg-background/40 px-2 py-1"
+                >
+                  {crest ? <Crest src={crest} alt={p.club} size={16} /> : <Flag nation={p.nation} size={16} />}
+                  <span className="max-w-[92px] truncate text-[11px] text-foreground/85">
+                    {p.name.split(" ").slice(-1)[0]}
+                  </span>
+                  <span className="text-[9px] uppercase tracking-widest text-gold">
+                    {SLOTS.find((s) => s.id === slot)!.label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -55,7 +60,7 @@ export function OpponentRibbon({ name, squad }: { name: string; squad: Squad }) 
           <div onClick={(e) => e.stopPropagation()} className="glass-card animate-pop w-full max-w-sm rounded-xl p-5">
             <p className="text-[10px] uppercase tracking-[0.35em] text-gold">{name}&apos;s XI</p>
             <div className="mt-3">
-              <Pitch squad={squad} />
+              <Pitch squad={squad} ucl={ucl} />
             </div>
             <button
               onClick={() => setOpen(false)}
