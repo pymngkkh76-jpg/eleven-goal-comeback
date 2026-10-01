@@ -98,10 +98,15 @@ const poisson = (lambda: number, rnd: () => number) => {
 };
 
 /** Head-to-head: no aggregate, no comeback. Team quality sets the goal expectancy. */
-export function simulateVersus(home: Squad, away: Squad, seed: number): VersusResult {
+export function simulateVersus(
+  home: Squad,
+  away: Squad,
+  seed: number,
+  chemOverride?: { home: number; away: number } | null,
+): VersusResult {
   const rnd = mulberry32(seed);
-  const scoreHome = teamScore(home);
-  const scoreAway = teamScore(away);
+  const scoreHome = chemOverride ? teamScoreWithChem(home, chemOverride.home) : teamScore(home);
+  const scoreAway = chemOverride ? teamScoreWithChem(away, chemOverride.away) : teamScore(away);
   const diff = scoreHome - scoreAway;
   const clamp = (v: number) => Math.max(0.25, Math.min(4.6, v));
   const lambdas: Record<Side, number> = {

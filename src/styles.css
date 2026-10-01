@@ -254,3 +254,7 @@
   50% { filter: drop-shadow(0 0 12px currentColor); opacity: 1; }
 }
 @utility animate-legend-glow { animation: legendGlow 2.8s ease-in-out infinite; }
+
+/* UCL Night accents */
+@utility ucl-accent { color: oklch(0.8 0.13 225); }
+@utility ucl-crest-glow { filter: drop-shadow(0 0 4px oklch(0.82 0.14 225 / 90%)); }
