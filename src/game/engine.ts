@@ -85,6 +85,9 @@ export function isEssentialFor(
   );
 }
 
+/** Feasibility check for a whole candidate draft (used by UCL team selection). */
+export const draftFeasible = (teams: Team[]) => canFill(teams, SLOTS.map((s) => s.id), new Set());
+
 const rnd = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = <T,>(arr: T[]) => [...arr].sort(() => Math.random() - 0.5);
 
@@ -184,6 +187,13 @@ const RAW_CEIL = 165;   // near-perfect draft: elite ratings + deep nationality 
  */
 export function teamScore(squad: Squad) {
   const raw = teamRating(squad) + chemistry(squad);
+  const t = (raw - RAW_FLOOR) / (RAW_CEIL - RAW_FLOOR);
+  return Math.round(120 + Math.max(0, Math.min(1, t)) * 80);
+}
+
+/** Same 120-200 pipeline but with an externally supplied Chemistry (UCL mode). */
+export function teamScoreWithChem(squad: Squad, chem: number) {
+  const raw = teamRating(squad) + chem;
   const t = (raw - RAW_FLOOR) / (RAW_CEIL - RAW_FLOOR);
   return Math.round(120 + Math.max(0, Math.min(1, t)) * 80);
 }
