@@ -1,7 +1,13 @@
 import stadium from "@/assets/stadium-night.jpg";
 import type { Contribution } from "@/game/engine";
 
-export function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({
+  children,
+  ucl = false,
+}: {
+  children: React.ReactNode;
+  ucl?: boolean;
+}) {
   return (
     <main className="relative min-h-screen">
       <img
@@ -10,9 +16,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
         loading="lazy"
         width={1920}
         height={1088}
-        className="fixed inset-0 h-full w-full object-cover opacity-25"
+        className={`fixed inset-0 h-full w-full object-cover ${ucl ? "opacity-15" : "opacity-25"}`}
       />
-      <div className="fixed inset-0" style={{ background: "var(--gradient-night)" }} />
+      <div className="fixed inset-0" style={{ background: ucl ? "var(--gradient-ucl)" : "var(--gradient-night)" }} />
       <div className="relative z-10 mx-auto max-w-md px-5 py-10">{children}</div>
     </main>
   );
