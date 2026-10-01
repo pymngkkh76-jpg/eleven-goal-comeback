@@ -1,6 +1,7 @@
 import { TEAMS, type Player } from "./data";
 import {
   teamScore,
+  teamScoreWithChem,
   type Contribution,
   type EventKind,
   type MatchEvent,
