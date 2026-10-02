@@ -4,8 +4,22 @@ import { Flag } from "@/components/Flag";
 import { Pitch } from "@/components/Pitch";
 import { OpponentRibbon } from "@/components/OpponentRibbon";
 import { ShareResult } from "@/components/ShareResult";
+import { Crest } from "@/components/Crest";
 import { Rating, ScorerList, Section, Shell, Stat, badgeFor } from "@/components/GameUI";
 import type { Player, Team } from "@/game/data";
+import {
+  UCL_CLUB_BY_ID,
+  UCL_PLAYER_BY_ID,
+  UCL_TEAM_BY_ID,
+  generateUclDraft,
+  uclHistoricalOf,
+  uclSquadHistorical,
+  uclStrengthOf,
+  uclTeamCrest,
+  type MultiplayerMode,
+} from "@/game/ucl/adapter";
+import { candidateClubConnections, connectionLabel } from "@/game/ucl/chemistry";
+import type { UclHistoricalPlayer } from "@/game/ucl/data";
 import {
   SLOTS,
   availableSlots,
@@ -31,6 +45,7 @@ import {
   fetchPicks,
   fetchRoom,
   getDeviceId,
+  getDisplayName,
   joinRoom,
   setDisplayName,
   startDraft,
@@ -81,7 +96,7 @@ type Stage = "menu" | "lobby" | "draft" | "review" | "match" | "end";
 function squadFrom(picks: Pick[]): Squad {
   const squad: Squad = {};
   for (const p of picks) {
-    const player = PLAYER_BY_ID[p.player_id];
+    const player = PLAYER_BY_ID[p.player_id] ?? UCL_PLAYER_BY_ID[p.player_id];
     if (player) squad[p.slot] = player;
   }
   return squad;
@@ -90,6 +105,7 @@ function squadFrom(picks: Pick[]): Squad {
 function Versus() {
   const [name, setName] = useState("");
   const [nameSaved, setNameSaved] = useState(false);
+  const [mode, setMode] = useState<MultiplayerMode>("classic");
   const [stage, setStage] = useState<Stage>("menu");
   const [room, setRoom] = useState<Room | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
@@ -100,11 +116,18 @@ function Versus() {
 
   useEffect(() => {
     setDevice(getDeviceId());
+    // Restore the temporary game name from this device so it survives matches
+    // and reloads; the permanent name is never overwritten.
+    const saved = getDisplayName();
+    if (saved) {
+      setName(saved);
+      setNameSaved(true);
+    }
     fetchMyPlayer()
       .then((p) => {
         if (p) {
           setPerm(p);
-          setName(p.permanent_name);
+          if (!getDisplayName()) setName(p.permanent_name);
         }
       })
       .catch(() => undefined)
@@ -173,11 +196,13 @@ function Versus() {
     return (
       <Menu
         name={name}
+        mode={mode}
+        onModeChange={setMode}
         error={error}
         onEditName={() => setNameSaved(false)}
         onCreate={async () => {
           setError(null);
-          const res = await createRoom(name);
+          const res = await createRoom(name, mode);
           if (res.error) return setError(res.error);
           setRoom(res.room!);
           setPicks([]);
@@ -208,7 +233,7 @@ function Versus() {
         error={error}
         onStart={async () => {
           setError(null);
-          const teams = generateDraft();
+          const teams = room.mode === "ucl" ? generateUclDraft() : generateDraft();
           const res = await startDraft(
             room.id,
             teams.map((t) => t.id),
@@ -225,7 +250,9 @@ function Versus() {
     );
   }
 
-  const teams = room.team_ids.map((id) => teamById(id)).filter(Boolean) as Team[];
+  const teams = room.team_ids
+    .map((id) => teamById(id) ?? UCL_TEAM_BY_ID[id])
+    .filter(Boolean) as Team[];
   if (teams.length !== 11) {
     return (
       <Shell>
