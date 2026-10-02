@@ -1181,6 +1181,7 @@ function VersusEnd({
   oppSquad,
   myName,
   oppName,
+  ucl = false,
   rating,
   chem,
   record,
@@ -1190,6 +1191,7 @@ function VersusEnd({
   oppSquad: Squad;
   myName: string;
   oppName: string;
+  ucl?: boolean;
   rating: number;
   chem: number;
   record: RecordInput;
@@ -1212,10 +1214,13 @@ function VersusEnd({
     });
     return map;
   }, [mySquad, result]);
-  const oppStrength = useMemo(() => strengthOf(oppSquad), [oppSquad]);
+  const oppStrength = useMemo(
+    () => (ucl ? uclStrengthOf(oppSquad) : strengthOf(oppSquad)),
+    [ucl, oppSquad],
+  );
 
   return (
-    <Shell>
+    <Shell ucl={ucl}>
       <div className="animate-screen text-center">
         <p className="text-[10px] uppercase tracking-[0.4em] text-muted-foreground">
           {result.won ? `${myName} wins` : `${oppName} wins`}
@@ -1252,7 +1257,14 @@ function VersusEnd({
 
       <Section title="Man of the Match">
         <div className="flex items-center gap-3 rounded-md border border-gold/40 px-3 py-3">
-          <Flag nation={result.motm.nation} />
+          {(() => {
+            const crest = ucl ? uclTeamCrest(result.motm) : null;
+            return crest ? (
+              <Crest src={crest} alt={result.motm.club} />
+            ) : (
+              <Flag nation={result.motm.nation} />
+            );
+          })()}
           <span className="min-w-0 flex-1 truncate text-sm">
             {result.motm.name}
             <span className="block text-[10px] text-muted-foreground">
@@ -1285,7 +1297,7 @@ function VersusEnd({
       </Section>
 
       <Section title="Your XI">
-        <Pitch squad={mySquad} badges={badges} />
+        <Pitch squad={mySquad} badges={badges} ucl={ucl} />
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Stat label="Team Rating" value={rating} />
           <Stat label="Chemistry" value={chem} />
@@ -1293,7 +1305,7 @@ function VersusEnd({
       </Section>
 
       <Section title={`${oppName}'s XI`}>
-        <Pitch squad={oppSquad} />
+        <Pitch squad={oppSquad} ucl={ucl} />
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Stat label="Team Rating" value={oppStrength.rating} />
           <Stat label="Chemistry" value={oppStrength.chem} />
