@@ -828,11 +828,11 @@ function DraftRoom({
   }
 
   return (
-    <Shell>
+    <Shell ucl={ucl}>
       <div className="animate-screen">
         <div className="mb-3 flex items-center justify-between">
           <span className="text-[10px] uppercase tracking-[0.35em] text-gold-soft/70">
-            Round {Math.min(round + 1, 11)} / 11
+            {ucl ? "UCL Night · " : ""}Round {Math.min(round + 1, 11)} / 11
           </span>
           <span className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
             {myPickThisRound ? "Waiting for opponent…" : "Take your time"}
@@ -841,7 +841,7 @@ function DraftRoom({
         <div className="h-px w-full bg-border" />
 
         <div className="mt-4">
-          <OpponentRibbon name={oppName} squad={oppSquad} />
+          <OpponentRibbon name={oppName} squad={oppSquad} ucl={ucl} />
         </div>
 
         <div key={team.id} className="animate-screen mt-5">
@@ -879,7 +879,7 @@ function DraftRoom({
                       : "hover:-translate-y-0.5 hover:border-gold/60 hover:bg-secondary/40"
                   }`}
                 >
-                  <Flag nation={p.nation} />
+                  {ucl ? <UclCardClubs player={p} drafted={myUclDrafted} /> : <Flag nation={p.nation} />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-foreground">
                       {p.name}
@@ -891,7 +891,9 @@ function DraftRoom({
                           ? "Already Selected"
                           : fits.length === 0
                             ? "Unavailable"
-                            : `${p.positions.join(" · ")} · ${p.nation}`}
+                            : ucl
+                              ? p.positions.join(" · ")
+                              : `${p.positions.join(" · ")} · ${p.nation}`}
                     </span>
                   </span>
                   <Rating value={p.ovr} />
@@ -915,7 +917,7 @@ function DraftRoom({
             Your XI
           </p>
           <div className="mx-auto max-w-[280px]">
-            <Pitch squad={mySquad} compact />
+            <Pitch squad={mySquad} compact ucl={ucl} />
           </div>
         </div>
       </div>
