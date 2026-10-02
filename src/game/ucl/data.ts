@@ -5661,10 +5661,11 @@ export const UCL_CLUB_BY_ID = Object.fromEntries(
   UCL_CLUBS.map((c) => [c.clubId, c]),
 ) as Record<string, UclClub>;
 
-export const UCL_PLAYERS_BY_TEAM = Object.groupBy
-  ? Object.groupBy(UCL_PLAYERS, (p) => `${p.team}|${p.season}`)
-  : UCL_PLAYERS.reduce<Record<string, UclHistoricalPlayer[]>>((acc, p) => {
-      const key = `${p.team}|${p.season}`;
-      (acc[key] ??= []).push(p);
-      return acc;
-    }, {});
+export const UCL_PLAYERS_BY_TEAM = UCL_PLAYERS.reduce<Record<string, UclHistoricalPlayer[]>>(
+  (acc, p) => {
+    const key = `${p.team}|${p.season}`;
+    (acc[key] ??= []).push(p);
+    return acc;
+  },
+  {},
+);

@@ -8,7 +8,6 @@ import { Crest } from "@/components/Crest";
 import { Rating, ScorerList, Section, Shell, Stat, badgeFor } from "@/components/GameUI";
 import type { Player, Team } from "@/game/data";
 import {
-  UCL_CLUB_BY_ID,
   UCL_PLAYER_BY_ID,
   UCL_TEAM_BY_ID,
   generateUclDraft,
@@ -19,7 +18,7 @@ import {
   type MultiplayerMode,
 } from "@/game/ucl/adapter";
 import { candidateClubConnections, connectionLabel } from "@/game/ucl/chemistry";
-import type { UclHistoricalPlayer } from "@/game/ucl/data";
+import { UCL_CLUB_BY_ID, type UclHistoricalPlayer } from "@/game/ucl/data";
 import {
   SLOTS,
   availableSlots,
@@ -406,7 +405,7 @@ function Menu({
   onJoin: (code: string) => Promise<void>;
   onEditName: () => void;
 }) {
-  const [mode, setMode] = useState<"idle" | "join">("idle");
+  const [joinMode, setJoinMode] = useState<"idle" | "join">("idle");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -451,9 +450,9 @@ function Menu({
             Create Room
           </button>
 
-          {mode === "idle" ? (
+          {joinMode === "idle" ? (
             <button
-              onClick={() => setMode("join")}
+              onClick={() => setJoinMode("join")}
               className="btn-ghost-gold w-full rounded-md py-4 text-[11px] font-medium uppercase"
             >
               Join Room
