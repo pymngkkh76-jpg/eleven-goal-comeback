@@ -639,10 +639,18 @@ function DraftRoom({
   );
   const round = Math.min(myPicks.length, oppPicks.length);
 
+  const ucl = room.mode === "ucl";
   const mySquad = useMemo(() => squadFrom(myPicks), [myPicks]);
   const oppSquad = useMemo(() => squadFrom(oppPicks), [oppPicks]);
-  const myStrength = useMemo(() => strengthOf(mySquad), [mySquad]);
-  const oppStrength = useMemo(() => strengthOf(oppSquad), [oppSquad]);
+  const myStrength = useMemo(
+    () => (ucl ? uclStrengthOf(mySquad) : strengthOf(mySquad)),
+    [ucl, mySquad],
+  );
+  const oppStrength = useMemo(
+    () => (ucl ? uclStrengthOf(oppSquad) : strengthOf(oppSquad)),
+    [ucl, oppSquad],
+  );
+  const myUclDrafted = useMemo(() => (ucl ? uclSquadHistorical(mySquad) : []), [ucl, mySquad]);
 
   const myPickThisRound = myPicks.find((p) => p.round === round) ?? null;
   const oppPickThisRound = oppPicks.find((p) => p.round === round) ?? null;
@@ -721,9 +729,12 @@ function DraftRoom({
     const { hostSquad: h, guestSquad: g } = squadsRef.current;
     if (Object.keys(h).length !== 11 || Object.keys(g).length !== 11) return null;
     // Seeded by the room id only, so both devices simulate the identical match.
-    return simulateVersus(h, g, seedFrom(room.id));
+    // UCL mode feeds the hidden career-connection chemistry into the same
+    // 120-200 strength pipeline instead of nationality chemistry.
+    const chems = ucl ? { home: uclStrengthOf(h).chem, away: uclStrengthOf(g).chem } : null;
+    return simulateVersus(h, g, seedFrom(room.id), chems);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftKey, room.id]);
+  }, [draftKey, room.id, ucl]);
   const result = useMemo(() => (versus ? fromPerspective(versus, me) : null), [versus, me]);
 
   // Shared kickoff moment: 10 seconds after the final pick landed, which both
