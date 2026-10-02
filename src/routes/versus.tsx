@@ -690,6 +690,7 @@ function DraftRoom({
   }, []);
 
   const team = teams[Math.min(round, 10)];
+  const pickingCrest = picking ? uclTeamCrest(picking) : null;
   const future = teams.slice(round + 1);
   const myUsed = useMemo(
     () => new Set((Object.values(mySquad) as Player[]).map((p) => p.name)),
@@ -927,7 +928,11 @@ function DraftRoom({
           <div className="glass-card animate-pop w-full max-w-sm rounded-xl p-6">
             <p className="text-[10px] uppercase tracking-[0.35em] text-gold">Select position</p>
             <div className="mt-3 flex items-center gap-3">
-              <Flag nation={picking.nation} size={28} />
+              {ucl && pickingCrest ? (
+                <Crest src={pickingCrest} alt={picking.club} size={28} />
+              ) : (
+                <Flag nation={picking.nation} size={28} />
+              )}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-lg font-bold">{picking.name}</p>
                 <p className="text-[11px] text-muted-foreground">
@@ -936,6 +941,7 @@ function DraftRoom({
               </div>
               <Rating value={picking.ovr} />
             </div>
+            {ucl && <UclCareerBlock player={picking} drafted={myUclDrafted} />}
             <div className="mt-5 grid grid-cols-2 gap-2">
               {availableSlots(picking, mySquad, future, myUsed).map((s, i) => (
                 <button
@@ -972,8 +978,8 @@ function DraftRoom({
             <p className="text-[10px] uppercase tracking-[0.35em] text-gold">
               Round {reveal.round + 1} reveal
             </p>
-            <RevealRow label={`${myName} selected`} player={reveal.mine} />
-            <RevealRow label={`${oppName} selected`} player={reveal.theirs} />
+            <RevealRow label={`${myName} selected`} player={reveal.mine} ucl={ucl} />
+            <RevealRow label={`${oppName} selected`} player={reveal.theirs} ucl={ucl} />
           </div>
         </div>
       )}
@@ -981,14 +987,90 @@ function DraftRoom({
   );
 }
 
-function RevealRow({ label, player }: { label: string; player: Player }) {
+function RevealRow({ label, player, ucl = false }: { label: string; player: Player; ucl?: boolean }) {
+  const crest = ucl ? uclTeamCrest(player) : null;
   return (
     <div className="animate-screen mt-5">
       <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">{label}</p>
       <div className="mt-2 flex items-center justify-center gap-2">
-        <Flag nation={player.nation} size={22} />
+        {crest ? <Crest src={crest} alt={player.club} size={22} /> : <Flag nation={player.nation} size={22} />}
         <span className="font-display text-lg font-bold text-foreground">{player.name}</span>
         <Rating value={player.ovr} />
+      </div>
+    </div>
+  );
+}
+
+/* ---- UCL draft UI helpers (local candidate info only; chemistry stays hidden) ---- */
+
+function orderedConnections(
+  candidate: UclHistoricalPlayer,
+  drafted: UclHistoricalPlayer[],
+): Array<{ clubId: string; connectedPlayerNames: string[] }> {
+  const conns = candidateClubConnections(candidate, drafted);
+  return [
+    ...conns.filter((c) => c.connectedPlayerNames.length > 0),
+    ...conns.filter((c) => c.connectedPlayerNames.length === 0),
+  ];
+}
+
+function UclCardClubs({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {
+  const hist = uclHistoricalOf(player);
+  if (!hist) return null;
+  const ordered = orderedConnections(hist, drafted);
+  const shown = ordered.slice(0, 3);
+  const extra = ordered.length - shown.length;
+  return (
+    <span className="flex w-14 shrink-0 flex-wrap items-center justify-end gap-1">
+      {shown.map((c) => (
+        <Crest
+          key={c.clubId}
+          src={UCL_CLUB_BY_ID[c.clubId]?.crestAsset ?? ""}
+          alt={UCL_CLUB_BY_ID[c.clubId]?.displayName ?? c.clubId}
+          size={16}
+          glow={c.connectedPlayerNames.length > 0}
+        />
+      ))}
+      {extra > 0 && <span className="text-[9px] text-muted-foreground">+{extra}</span>}
+    </span>
+  );
+}
+
+function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {
+  const hist = uclHistoricalOf(player);
+  if (!hist) return null;
+  const ordered = orderedConnections(hist, drafted);
+  return (
+    <div className="mt-4">
+      <p className="text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
+        European career clubs
+      </p>
+      <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto pr-1">
+        {ordered.map((c) => {
+          const club = UCL_CLUB_BY_ID[c.clubId];
+          const connected = c.connectedPlayerNames.length > 0;
+          return (
+            <div
+              key={c.clubId}
+              className="flex items-center gap-2 rounded-md border border-border/60 bg-background/40 px-2 py-1.5"
+            >
+              <Crest
+                src={club?.crestAsset ?? ""}
+                alt={club?.displayName ?? c.clubId}
+                size={16}
+                glow={connected}
+              />
+              <span className="min-w-0 flex-1 truncate text-[11px] text-foreground/85">
+                {club?.displayName ?? c.clubId}
+              </span>
+              {connected && (
+                <span className="ucl-accent shrink-0 text-[9px] uppercase tracking-[0.15em]">
+                  {connectionLabel(c.connectedPlayerNames)}
+                </span>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
