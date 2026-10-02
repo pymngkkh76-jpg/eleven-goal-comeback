@@ -4,8 +4,21 @@ import { Flag } from "@/components/Flag";
 import { Pitch } from "@/components/Pitch";
 import { OpponentRibbon } from "@/components/OpponentRibbon";
 import { ShareResult } from "@/components/ShareResult";
+import { Crest } from "@/components/Crest";
 import { Rating, ScorerList, Section, Shell, Stat, badgeFor } from "@/components/GameUI";
 import type { Player, Team } from "@/game/data";
+import {
+  UCL_PLAYER_BY_ID,
+  UCL_TEAM_BY_ID,
+  generateUclDraft,
+  uclHistoricalOf,
+  uclSquadHistorical,
+  uclStrengthOf,
+  uclTeamCrest,
+  type MultiplayerMode,
+} from "@/game/ucl/adapter";
+import { candidateClubConnections, connectionLabel } from "@/game/ucl/chemistry";
+import { UCL_CLUB_BY_ID, type UclHistoricalPlayer } from "@/game/ucl/data";
 import {
   SLOTS,
   availableSlots,
@@ -31,6 +44,7 @@ import {
   fetchPicks,
   fetchRoom,
   getDeviceId,
+  getDisplayName,
   joinRoom,
   setDisplayName,
   startDraft,
@@ -81,7 +95,7 @@ type Stage = "menu" | "lobby" | "draft" | "review" | "match" | "end";
 function squadFrom(picks: Pick[]): Squad {
   const squad: Squad = {};
   for (const p of picks) {
-    const player = PLAYER_BY_ID[p.player_id];
+    const player = PLAYER_BY_ID[p.player_id] ?? UCL_PLAYER_BY_ID[p.player_id];
     if (player) squad[p.slot] = player;
   }
   return squad;
@@ -90,6 +104,7 @@ function squadFrom(picks: Pick[]): Squad {
 function Versus() {
   const [name, setName] = useState("");
   const [nameSaved, setNameSaved] = useState(false);
+  const [mode, setMode] = useState<MultiplayerMode>("classic");
   const [stage, setStage] = useState<Stage>("menu");
   const [room, setRoom] = useState<Room | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
@@ -100,11 +115,18 @@ function Versus() {
 
   useEffect(() => {
     setDevice(getDeviceId());
+    // Restore the temporary game name from this device so it survives matches
+    // and reloads; the permanent name is never overwritten.
+    const saved = getDisplayName();
+    if (saved) {
+      setName(saved);
+      setNameSaved(true);
+    }
     fetchMyPlayer()
       .then((p) => {
         if (p) {
           setPerm(p);
-          setName(p.permanent_name);
+          if (!getDisplayName()) setName(p.permanent_name);
         }
       })
       .catch(() => undefined)
@@ -173,11 +195,13 @@ function Versus() {
     return (
       <Menu
         name={name}
+        mode={mode}
+        onModeChange={setMode}
         error={error}
         onEditName={() => setNameSaved(false)}
         onCreate={async () => {
           setError(null);
-          const res = await createRoom(name);
+          const res = await createRoom(name, mode);
           if (res.error) return setError(res.error);
           setRoom(res.room!);
           setPicks([]);
@@ -208,7 +232,7 @@ function Versus() {
         error={error}
         onStart={async () => {
           setError(null);
-          const teams = generateDraft();
+          const teams = room.mode === "ucl" ? generateUclDraft() : generateDraft();
           const res = await startDraft(
             room.id,
             teams.map((t) => t.id),
@@ -225,7 +249,9 @@ function Versus() {
     );
   }
 
-  const teams = room.team_ids.map((id) => teamById(id)).filter(Boolean) as Team[];
+  const teams = room.team_ids
+    .map((id) => teamById(id) ?? UCL_TEAM_BY_ID[id])
+    .filter(Boolean) as Team[];
   if (teams.length !== 11) {
     return (
       <Shell>
@@ -349,6 +375,12 @@ function NameGate({
         >
           Home
         </Link>
+        <Link
+          to="/rivals"
+          className="btn-ghost-gold mt-3 block rounded-md py-3 text-center text-[11px] font-medium uppercase"
+        >
+          Hall of Rivals
+        </Link>
       </div>
     </Shell>
   );
@@ -358,18 +390,22 @@ function NameGate({
 
 function Menu({
   name,
+  mode,
+  onModeChange,
   error,
   onCreate,
   onJoin,
   onEditName,
 }: {
   name: string;
+  mode: MultiplayerMode;
+  onModeChange: (m: MultiplayerMode) => void;
   error: string | null;
   onCreate: () => Promise<void>;
   onJoin: (code: string) => Promise<void>;
   onEditName: () => void;
 }) {
-  const [mode, setMode] = useState<"idle" | "join">("idle");
+  const [joinMode, setJoinMode] = useState<"idle" | "join">("idle");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -390,7 +426,22 @@ function Menu({
           </button>
         </p>
 
-        <div className="mt-8 space-y-3">
+        <div className="glass-card mt-8 grid grid-cols-2 gap-1 rounded-lg p-1">
+          {(["classic", "ucl"] as MultiplayerMode[]).map((m) => (
+            <button
+              key={m}
+              disabled={busy}
+              onClick={() => onModeChange(m)}
+              className={`rounded-md py-2.5 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors ${
+                mode === m ? "bg-gold text-background" : "text-muted-foreground hover:text-gold"
+              }`}
+            >
+              {m === "classic" ? "Classic Mode" : "UCL Mode"}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 space-y-3">
           <button
             disabled={busy}
             onClick={() => void run(onCreate)}
@@ -399,9 +450,9 @@ function Menu({
             Create Room
           </button>
 
-          {mode === "idle" ? (
+          {joinMode === "idle" ? (
             <button
-              onClick={() => setMode("join")}
+              onClick={() => setJoinMode("join")}
               className="btn-ghost-gold w-full rounded-md py-4 text-[11px] font-medium uppercase"
             >
               Join Room
@@ -480,6 +531,9 @@ function Lobby({
         <p className="text-gradient-gold mt-3 font-display text-5xl font-black tracking-[0.25em]">
           {room.code}
         </p>
+        {room.mode === "ucl" && (
+          <p className="ucl-accent mt-2 text-[10px] uppercase tracking-[0.35em]">UCL Night</p>
+        )}
 
         <div className="mt-6 flex justify-center gap-3">
           <button
@@ -584,10 +638,18 @@ function DraftRoom({
   );
   const round = Math.min(myPicks.length, oppPicks.length);
 
+  const ucl = room.mode === "ucl";
   const mySquad = useMemo(() => squadFrom(myPicks), [myPicks]);
   const oppSquad = useMemo(() => squadFrom(oppPicks), [oppPicks]);
-  const myStrength = useMemo(() => strengthOf(mySquad), [mySquad]);
-  const oppStrength = useMemo(() => strengthOf(oppSquad), [oppSquad]);
+  const myStrength = useMemo(
+    () => (ucl ? uclStrengthOf(mySquad) : strengthOf(mySquad)),
+    [ucl, mySquad],
+  );
+  const oppStrength = useMemo(
+    () => (ucl ? uclStrengthOf(oppSquad) : strengthOf(oppSquad)),
+    [ucl, oppSquad],
+  );
+  const myUclDrafted = useMemo(() => (ucl ? uclSquadHistorical(mySquad) : []), [ucl, mySquad]);
 
   const myPickThisRound = myPicks.find((p) => p.round === round) ?? null;
   const oppPickThisRound = oppPicks.find((p) => p.round === round) ?? null;
@@ -627,6 +689,7 @@ function DraftRoom({
   }, []);
 
   const team = teams[Math.min(round, 10)];
+  const pickingCrest = picking ? uclTeamCrest(picking) : null;
   const future = teams.slice(round + 1);
   const myUsed = useMemo(
     () => new Set((Object.values(mySquad) as Player[]).map((p) => p.name)),
@@ -666,9 +729,12 @@ function DraftRoom({
     const { hostSquad: h, guestSquad: g } = squadsRef.current;
     if (Object.keys(h).length !== 11 || Object.keys(g).length !== 11) return null;
     // Seeded by the room id only, so both devices simulate the identical match.
-    return simulateVersus(h, g, seedFrom(room.id));
+    // UCL mode feeds the hidden career-connection chemistry into the same
+    // 120-200 strength pipeline instead of nationality chemistry.
+    const chems = ucl ? { home: uclStrengthOf(h).chem, away: uclStrengthOf(g).chem } : null;
+    return simulateVersus(h, g, seedFrom(room.id), chems);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftKey, room.id]);
+  }, [draftKey, room.id, ucl]);
   const result = useMemo(() => (versus ? fromPerspective(versus, me) : null), [versus, me]);
 
   // Shared kickoff moment: 10 seconds after the final pick landed, which both
@@ -689,17 +755,17 @@ function DraftRoom({
 
   if (stage === "review" && result) {
     return (
-      <Shell>
+      <Shell ucl={ucl}>
         <div className="animate-screen">
           <h1 className="text-gradient-gold font-display text-3xl font-bold">Draft Complete</h1>
           <p className="mt-1 text-xs uppercase tracking-[0.3em] text-muted-foreground">
             {myName} vs {oppName}
           </p>
           <div className="mt-5">
-            <OpponentRibbon name={oppName} squad={oppSquad} />
+            <OpponentRibbon name={oppName} squad={oppSquad} ucl={ucl} />
           </div>
           <div className="mt-5">
-            <Pitch squad={mySquad} />
+            <Pitch squad={mySquad} ucl={ucl} />
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <Stat label="Team Rating" value={myStrength.rating} />
@@ -728,6 +794,7 @@ function DraftRoom({
         kickoffAt={kickoffAt}
         myName={myName}
         oppName={oppName}
+        ucl={ucl}
         onDone={() => setStage("end")}
       />
     );
@@ -741,6 +808,7 @@ function DraftRoom({
         oppSquad={oppSquad}
         myName={myName}
         oppName={oppName}
+        ucl={ucl}
         rating={myStrength.rating}
         chem={myStrength.chem}
         record={{
@@ -760,11 +828,11 @@ function DraftRoom({
   }
 
   return (
-    <Shell>
+    <Shell ucl={ucl}>
       <div className="animate-screen">
         <div className="mb-3 flex items-center justify-between">
           <span className="text-[10px] uppercase tracking-[0.35em] text-gold-soft/70">
-            Round {Math.min(round + 1, 11)} / 11
+            {ucl ? "UCL Night · " : ""}Round {Math.min(round + 1, 11)} / 11
           </span>
           <span className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
             {myPickThisRound ? "Waiting for opponent…" : "Take your time"}
@@ -773,7 +841,7 @@ function DraftRoom({
         <div className="h-px w-full bg-border" />
 
         <div className="mt-4">
-          <OpponentRibbon name={oppName} squad={oppSquad} />
+          <OpponentRibbon name={oppName} squad={oppSquad} ucl={ucl} />
         </div>
 
         <div key={team.id} className="animate-screen mt-5">
@@ -811,7 +879,7 @@ function DraftRoom({
                       : "hover:-translate-y-0.5 hover:border-gold/60 hover:bg-secondary/40"
                   }`}
                 >
-                  <Flag nation={p.nation} />
+                  {ucl ? <UclCardClubs player={p} drafted={myUclDrafted} /> : <Flag nation={p.nation} />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-foreground">
                       {p.name}
@@ -823,7 +891,9 @@ function DraftRoom({
                           ? "Already Selected"
                           : fits.length === 0
                             ? "Unavailable"
-                            : `${p.positions.join(" · ")} · ${p.nation}`}
+                            : ucl
+                              ? p.positions.join(" · ")
+                              : `${p.positions.join(" · ")} · ${p.nation}`}
                     </span>
                   </span>
                   <Rating value={p.ovr} />
@@ -847,7 +917,7 @@ function DraftRoom({
             Your XI
           </p>
           <div className="mx-auto max-w-[280px]">
-            <Pitch squad={mySquad} compact />
+            <Pitch squad={mySquad} compact ucl={ucl} />
           </div>
         </div>
       </div>
@@ -857,7 +927,11 @@ function DraftRoom({
           <div className="glass-card animate-pop w-full max-w-sm rounded-xl p-6">
             <p className="text-[10px] uppercase tracking-[0.35em] text-gold">Select position</p>
             <div className="mt-3 flex items-center gap-3">
-              <Flag nation={picking.nation} size={28} />
+              {ucl && pickingCrest ? (
+                <Crest src={pickingCrest} alt={picking.club} size={28} />
+              ) : (
+                <Flag nation={picking.nation} size={28} />
+              )}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-lg font-bold">{picking.name}</p>
                 <p className="text-[11px] text-muted-foreground">
@@ -866,6 +940,7 @@ function DraftRoom({
               </div>
               <Rating value={picking.ovr} />
             </div>
+            {ucl && <UclCareerBlock player={picking} drafted={myUclDrafted} />}
             <div className="mt-5 grid grid-cols-2 gap-2">
               {availableSlots(picking, mySquad, future, myUsed).map((s, i) => (
                 <button
@@ -902,8 +977,8 @@ function DraftRoom({
             <p className="text-[10px] uppercase tracking-[0.35em] text-gold">
               Round {reveal.round + 1} reveal
             </p>
-            <RevealRow label={`${myName} selected`} player={reveal.mine} />
-            <RevealRow label={`${oppName} selected`} player={reveal.theirs} />
+            <RevealRow label={`${myName} selected`} player={reveal.mine} ucl={ucl} />
+            <RevealRow label={`${oppName} selected`} player={reveal.theirs} ucl={ucl} />
           </div>
         </div>
       )}
@@ -911,14 +986,90 @@ function DraftRoom({
   );
 }
 
-function RevealRow({ label, player }: { label: string; player: Player }) {
+function RevealRow({ label, player, ucl = false }: { label: string; player: Player; ucl?: boolean }) {
+  const crest = ucl ? uclTeamCrest(player) : null;
   return (
     <div className="animate-screen mt-5">
       <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">{label}</p>
       <div className="mt-2 flex items-center justify-center gap-2">
-        <Flag nation={player.nation} size={22} />
+        {crest ? <Crest src={crest} alt={player.club} size={22} /> : <Flag nation={player.nation} size={22} />}
         <span className="font-display text-lg font-bold text-foreground">{player.name}</span>
         <Rating value={player.ovr} />
+      </div>
+    </div>
+  );
+}
+
+/* ---- UCL draft UI helpers (local candidate info only; chemistry stays hidden) ---- */
+
+function orderedConnections(
+  candidate: UclHistoricalPlayer,
+  drafted: UclHistoricalPlayer[],
+): Array<{ clubId: string; connectedPlayerNames: string[] }> {
+  const conns = candidateClubConnections(candidate, drafted);
+  return [
+    ...conns.filter((c) => c.connectedPlayerNames.length > 0),
+    ...conns.filter((c) => c.connectedPlayerNames.length === 0),
+  ];
+}
+
+function UclCardClubs({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {
+  const hist = uclHistoricalOf(player);
+  if (!hist) return null;
+  const ordered = orderedConnections(hist, drafted);
+  const shown = ordered.slice(0, 3);
+  const extra = ordered.length - shown.length;
+  return (
+    <span className="flex w-14 shrink-0 flex-wrap items-center justify-end gap-1">
+      {shown.map((c) => (
+        <Crest
+          key={c.clubId}
+          src={UCL_CLUB_BY_ID[c.clubId]?.crestAsset ?? ""}
+          alt={UCL_CLUB_BY_ID[c.clubId]?.displayName ?? c.clubId}
+          size={16}
+          glow={c.connectedPlayerNames.length > 0}
+        />
+      ))}
+      {extra > 0 && <span className="text-[9px] text-muted-foreground">+{extra}</span>}
+    </span>
+  );
+}
+
+function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {
+  const hist = uclHistoricalOf(player);
+  if (!hist) return null;
+  const ordered = orderedConnections(hist, drafted);
+  return (
+    <div className="mt-4">
+      <p className="text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
+        European career clubs
+      </p>
+      <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto pr-1">
+        {ordered.map((c) => {
+          const club = UCL_CLUB_BY_ID[c.clubId];
+          const connected = c.connectedPlayerNames.length > 0;
+          return (
+            <div
+              key={c.clubId}
+              className="flex items-center gap-2 rounded-md border border-border/60 bg-background/40 px-2 py-1.5"
+            >
+              <Crest
+                src={club?.crestAsset ?? ""}
+                alt={club?.displayName ?? c.clubId}
+                size={16}
+                glow={connected}
+              />
+              <span className="min-w-0 flex-1 truncate text-[11px] text-foreground/85">
+                {club?.displayName ?? c.clubId}
+              </span>
+              {connected && (
+                <span className="ucl-accent shrink-0 text-[9px] uppercase tracking-[0.15em]">
+                  {connectionLabel(c.connectedPlayerNames)}
+                </span>
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -931,12 +1082,14 @@ function VersusMatchView({
   kickoffAt,
   myName,
   oppName,
+  ucl = false,
   onDone,
 }: {
   result: MatchResult;
   kickoffAt: number;
   myName: string;
   oppName: string;
+  ucl?: boolean;
   onDone: () => void;
 }) {
   // The whole broadcast is a pure function of the shared kickoff timestamp, so
@@ -972,7 +1125,7 @@ function VersusMatchView({
 
   return (
     <div>
-      <Shell>
+      <Shell ucl={ucl}>
         <div className="glass-card animate-glow sticky top-4 z-20 rounded-xl px-5 py-4 text-center">
           <p className="text-[9px] uppercase tracking-[0.35em] text-muted-foreground">
             {fullTime ? "Full Time" : `${clock}'`}
@@ -1027,6 +1180,7 @@ function VersusEnd({
   oppSquad,
   myName,
   oppName,
+  ucl = false,
   rating,
   chem,
   record,
@@ -1036,6 +1190,7 @@ function VersusEnd({
   oppSquad: Squad;
   myName: string;
   oppName: string;
+  ucl?: boolean;
   rating: number;
   chem: number;
   record: RecordInput;
@@ -1058,10 +1213,13 @@ function VersusEnd({
     });
     return map;
   }, [mySquad, result]);
-  const oppStrength = useMemo(() => strengthOf(oppSquad), [oppSquad]);
+  const oppStrength = useMemo(
+    () => (ucl ? uclStrengthOf(oppSquad) : strengthOf(oppSquad)),
+    [ucl, oppSquad],
+  );
 
   return (
-    <Shell>
+    <Shell ucl={ucl}>
       <div className="animate-screen text-center">
         <p className="text-[10px] uppercase tracking-[0.4em] text-muted-foreground">
           {result.won ? `${myName} wins` : `${oppName} wins`}
@@ -1098,7 +1256,14 @@ function VersusEnd({
 
       <Section title="Man of the Match">
         <div className="flex items-center gap-3 rounded-md border border-gold/40 px-3 py-3">
-          <Flag nation={result.motm.nation} />
+          {(() => {
+            const crest = ucl ? uclTeamCrest(result.motm) : null;
+            return crest ? (
+              <Crest src={crest} alt={result.motm.club} />
+            ) : (
+              <Flag nation={result.motm.nation} />
+            );
+          })()}
           <span className="min-w-0 flex-1 truncate text-sm">
             {result.motm.name}
             <span className="block text-[10px] text-muted-foreground">
@@ -1131,7 +1296,7 @@ function VersusEnd({
       </Section>
 
       <Section title="Your XI">
-        <Pitch squad={mySquad} badges={badges} />
+        <Pitch squad={mySquad} badges={badges} ucl={ucl} />
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Stat label="Team Rating" value={rating} />
           <Stat label="Chemistry" value={chem} />
@@ -1139,7 +1304,7 @@ function VersusEnd({
       </Section>
 
       <Section title={`${oppName}'s XI`}>
-        <Pitch squad={oppSquad} />
+        <Pitch squad={oppSquad} ucl={ucl} />
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Stat label="Team Rating" value={oppStrength.rating} />
           <Stat label="Chemistry" value={oppStrength.chem} />
