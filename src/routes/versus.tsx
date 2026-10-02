@@ -755,17 +755,17 @@ function DraftRoom({
 
   if (stage === "review" && result) {
     return (
-      <Shell>
+      <Shell ucl={ucl}>
         <div className="animate-screen">
           <h1 className="text-gradient-gold font-display text-3xl font-bold">Draft Complete</h1>
           <p className="mt-1 text-xs uppercase tracking-[0.3em] text-muted-foreground">
             {myName} vs {oppName}
           </p>
           <div className="mt-5">
-            <OpponentRibbon name={oppName} squad={oppSquad} />
+            <OpponentRibbon name={oppName} squad={oppSquad} ucl={ucl} />
           </div>
           <div className="mt-5">
-            <Pitch squad={mySquad} />
+            <Pitch squad={mySquad} ucl={ucl} />
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <Stat label="Team Rating" value={myStrength.rating} />
@@ -794,6 +794,7 @@ function DraftRoom({
         kickoffAt={kickoffAt}
         myName={myName}
         oppName={oppName}
+        ucl={ucl}
         onDone={() => setStage("end")}
       />
     );
@@ -807,6 +808,7 @@ function DraftRoom({
         oppSquad={oppSquad}
         myName={myName}
         oppName={oppName}
+        ucl={ucl}
         rating={myStrength.rating}
         chem={myStrength.chem}
         record={{
