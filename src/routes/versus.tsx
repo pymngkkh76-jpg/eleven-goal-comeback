@@ -376,6 +376,12 @@ function NameGate({
         >
           Home
         </Link>
+        <Link
+          to="/rivals"
+          className="btn-ghost-gold mt-3 block rounded-md py-3 text-center text-[11px] font-medium uppercase"
+        >
+          Hall of Rivals
+        </Link>
       </div>
     </Shell>
   );
@@ -385,12 +391,16 @@ function NameGate({
 
 function Menu({
   name,
+  mode,
+  onModeChange,
   error,
   onCreate,
   onJoin,
   onEditName,
 }: {
   name: string;
+  mode: MultiplayerMode;
+  onModeChange: (m: MultiplayerMode) => void;
   error: string | null;
   onCreate: () => Promise<void>;
   onJoin: (code: string) => Promise<void>;
@@ -417,7 +427,22 @@ function Menu({
           </button>
         </p>
 
-        <div className="mt-8 space-y-3">
+        <div className="glass-card mt-8 grid grid-cols-2 gap-1 rounded-lg p-1">
+          {(["classic", "ucl"] as MultiplayerMode[]).map((m) => (
+            <button
+              key={m}
+              disabled={busy}
+              onClick={() => onModeChange(m)}
+              className={`rounded-md py-2.5 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors ${
+                mode === m ? "bg-gold text-background" : "text-muted-foreground hover:text-gold"
+              }`}
+            >
+              {m === "classic" ? "Classic Mode" : "UCL Mode"}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 space-y-3">
           <button
             disabled={busy}
             onClick={() => void run(onCreate)}
@@ -507,6 +532,9 @@ function Lobby({
         <p className="text-gradient-gold mt-3 font-display text-5xl font-black tracking-[0.25em]">
           {room.code}
         </p>
+        {room.mode === "ucl" && (
+          <p className="ucl-accent mt-2 text-[10px] uppercase tracking-[0.35em]">UCL Night</p>
+        )}
 
         <div className="mt-6 flex justify-center gap-3">
           <button
