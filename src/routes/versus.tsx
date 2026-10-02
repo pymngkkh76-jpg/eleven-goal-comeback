@@ -1083,12 +1083,14 @@ function VersusMatchView({
   kickoffAt,
   myName,
   oppName,
+  ucl = false,
   onDone,
 }: {
   result: MatchResult;
   kickoffAt: number;
   myName: string;
   oppName: string;
+  ucl?: boolean;
   onDone: () => void;
 }) {
   // The whole broadcast is a pure function of the shared kickoff timestamp, so
@@ -1124,7 +1126,7 @@ function VersusMatchView({
 
   return (
     <div>
-      <Shell>
+      <Shell ucl={ucl}>
         <div className="glass-card animate-glow sticky top-4 z-20 rounded-xl px-5 py-4 text-center">
           <p className="text-[9px] uppercase tracking-[0.35em] text-muted-foreground">
             {fullTime ? "Full Time" : `${clock}'`}
