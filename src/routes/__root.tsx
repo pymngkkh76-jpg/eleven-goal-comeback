@@ -81,20 +81,34 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "The Comeback — Overturn the Impossible" },
       {
         name: "description",
-        content: "Five goals down after the first leg. Draft one player from eleven iconic teams and chase football's greatest comeback.",
+        content:
+          "Five goals down after the first leg. Draft one player from eleven iconic teams and chase football's greatest comeback.",
       },
       { property: "og:title", content: "The Comeback — Overturn the Impossible" },
       {
         property: "og:description",
-        content: "Five goals down after the first leg. Draft one player from eleven iconic teams and chase football's greatest comeback.",
+        content:
+          "Five goals down after the first leg. Draft one player from eleven iconic teams and chase football's greatest comeback.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "The Comeback — Overturn the Impossible" },
-      { name: "twitter:description", content: "Five goals down after the first leg. Draft one player from eleven iconic teams and chase football's greatest comeback." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/81599359-6f54-4d59-9f87-e45884b79657" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/81599359-6f54-4d59-9f87-e45884b79657" },
+      {
+        name: "twitter:description",
+        content:
+          "Five goals down after the first leg. Draft one player from eleven iconic teams and chase football's greatest comeback.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/81599359-6f54-4d59-9f87-e45884b79657",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/81599359-6f54-4d59-9f87-e45884b79657",
+      },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
