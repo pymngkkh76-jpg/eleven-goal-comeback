@@ -994,13 +994,25 @@ function DraftRoom({
   );
 }
 
-function RevealRow({ label, player, ucl = false }: { label: string; player: Player; ucl?: boolean }) {
+function RevealRow({
+  label,
+  player,
+  ucl = false,
+}: {
+  label: string;
+  player: Player;
+  ucl?: boolean;
+}) {
   const crest = ucl ? uclTeamCrest(player) : null;
   return (
     <div className="animate-screen mt-5">
       <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">{label}</p>
       <div className="mt-2 flex items-center justify-center gap-2">
-        {crest ? <Crest src={crest} alt={player.club} size={22} /> : <Flag nation={player.nation} size={22} />}
+        {crest ? (
+          <Crest src={crest} alt={player.club} size={22} />
+        ) : (
+          <Flag nation={player.nation} size={22} />
+        )}
         <span className="font-display text-lg font-bold text-foreground">{player.name}</span>
         <Rating value={player.ovr} />
       </div>
@@ -1021,10 +1033,7 @@ function orderedConnections(
   ];
 }
 
-function uclCandidateConnectionCount(
-  player: Player,
-  drafted: UclHistoricalPlayer[],
-): number {
+function uclCandidateConnectionCount(player: Player, drafted: UclHistoricalPlayer[]): number {
   const hist = uclHistoricalOf(player);
   if (!hist) return 0;
   // New unique pairwise connections: count each drafted player at most once,

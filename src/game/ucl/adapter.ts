@@ -40,7 +40,15 @@ const UCL_HISTORICAL_BY_ID: Record<string, UclHistoricalPlayer> = Object.fromEnt
 );
 
 const tierForAvg = (avg: number): Tier =>
-  avg >= 86 ? "legendary" : avg >= 84 ? "exceptional" : avg >= 82 ? "verygood" : avg >= 80 ? "okay" : "average";
+  avg >= 86
+    ? "legendary"
+    : avg >= 84
+      ? "exceptional"
+      : avg >= 82
+        ? "verygood"
+        : avg >= 80
+          ? "okay"
+          : "average";
 
 const uclTeamId = (team: string, season: string) => `${UCL_TEAM_PREFIX}${team}|${season}`;
 
@@ -92,9 +100,7 @@ export function uclHistoricalOf(p: Player): UclHistoricalPlayer | null {
 }
 
 export function uclSquadHistorical(squad: Squad): UclHistoricalPlayer[] {
-  return (Object.values(squad) as Player[])
-    .map((p) => UCL_HISTORICAL_BY_ID[p.id])
-    .filter(Boolean);
+  return (Object.values(squad) as Player[]).map((p) => UCL_HISTORICAL_BY_ID[p.id]).filter(Boolean);
 }
 
 /** Crest of the historical team a UCL player belongs to. */

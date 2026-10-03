@@ -93,8 +93,13 @@ function weightedPick(
 }
 
 const poisson = (lambda: number, rnd: () => number) => {
-  let l = Math.exp(-lambda), k = 0, p = 1;
-  do { k++; p *= rnd(); } while (p > l);
+  let l = Math.exp(-lambda),
+    k = 0,
+    p = 1;
+  do {
+    k++;
+    p *= rnd();
+  } while (p > l);
   return k - 1;
 };
 
@@ -184,8 +189,7 @@ export function simulateVersus(
     weightedPick(
       outfield(squads[s]).filter(([, p]) => available[s].has(p.id)),
       (id, p) => {
-        const base =
-          id === "CDM" ? 4 : ["LCM", "RCM"].includes(id) ? 3 : id.includes("B") ? 3 : 1;
+        const base = id === "CDM" ? 4 : ["LCM", "RCM"].includes(id) ? 3 : id.includes("B") ? 3 : 1;
         return base * (booked[s].has(p.id) ? 1.25 : 1) * (1 + (90 - p.ovr) / 90);
       },
       rnd,
@@ -238,7 +242,14 @@ export function simulateVersus(
         if (assist) contributions[assist.id].assists++;
         const style = rnd();
         if (style < 0.08)
-          add(t.m, "pen-goal", "⚽", s, `${p.name} sends the keeper the wrong way from the spot.`, p.id);
+          add(
+            t.m,
+            "pen-goal",
+            "⚽",
+            s,
+            `${p.name} sends the keeper the wrong way from the spot.`,
+            p.id,
+          );
         else if (style < 0.15)
           add(t.m, "free-kick", "🎯", s, `${p.name} curls a free kick over the wall and in!`, p.id);
         else if (style < 0.24)
@@ -262,7 +273,14 @@ export function simulateVersus(
           available[s].delete(p.id);
           contributions[p.id].red = true;
           redsShown++;
-          add(t.m, "red", "🟥", s, `Straight red for ${p.name} — a reckless lunge. Down to ten.`, p.id);
+          add(
+            t.m,
+            "red",
+            "🟥",
+            s,
+            `Straight red for ${p.name} — a reckless lunge. Down to ten.`,
+            p.id,
+          );
         } else if (booked[s].has(p.id) && rnd() < (redsShown === 0 ? 0.05 : 0.01)) {
           available[s].delete(p.id);
           booked[s].delete(p.id);
@@ -275,7 +293,14 @@ export function simulateVersus(
         } else {
           booked[s].add(p.id);
           contributions[p.id].yellow++;
-          add(t.m, "yellow", "🟨", s, `${p.name} goes into the book for a cynical challenge.`, p.id);
+          add(
+            t.m,
+            "yellow",
+            "🟨",
+            s,
+            `${p.name} goes into the book for a cynical challenge.`,
+            p.id,
+          );
         }
       }
     }
@@ -327,13 +352,11 @@ export function simulateVersus(
   const score = (c: Contribution, p: Player) =>
     c.goals * 10 + c.assists * 6 + c.saves * 2.5 - c.yellow - (c.red ? 12 : 0) + p.ovr / 20;
   const motm =
-    allPlayers
-      .slice()
-      .sort((a, b) => {
-        const bonusA = Object.values(squads[winner]).some((p) => p?.id === a.id) ? 3 : 0;
-        const bonusB = Object.values(squads[winner]).some((p) => p?.id === b.id) ? 3 : 0;
-        return score(contributions[b.id], b) + bonusB - (score(contributions[a.id], a) + bonusA);
-      })[0] ?? allPlayers[0];
+    allPlayers.slice().sort((a, b) => {
+      const bonusA = Object.values(squads[winner]).some((p) => p?.id === a.id) ? 3 : 0;
+      const bonusB = Object.values(squads[winner]).some((p) => p?.id === b.id) ? 3 : 0;
+      return score(contributions[b.id], b) + bonusB - (score(contributions[a.id], a) + bonusA);
+    })[0] ?? allPlayers[0];
 
   const toLines = (rec: Record<string, number[]>): ScorerLine[] =>
     Object.entries(rec)
@@ -356,7 +379,7 @@ export function simulateVersus(
 
 /** Re-frame a head-to-head result from one player's point of view. */
 export function fromPerspective(v: VersusResult, me: Side): MatchResult {
-  const mine = <T,>(h: T, a: T) => (me === "home" ? h : a);
+  const mine = <T>(h: T, a: T) => (me === "home" ? h : a);
   const events: MatchEvent[] = v.events.map((e) => ({
     minute: e.minute,
     kind: e.kind,
@@ -389,11 +412,15 @@ export function fromPerspective(v: VersusResult, me: Side): MatchResult {
 
 export function versusCopy(res: MatchResult) {
   const margin = res.us - res.them;
-  if (res.won && res.shootout) return { title: "Nerves Of Steel", sub: "Settled from twelve yards." };
-  if (res.won && res.extraTime) return { title: "Won In Extra Time", sub: "Deep into the night, your XI found a way." };
-  if (res.won && margin >= 4) return { title: "Total Domination", sub: "Ruthless from the first whistle." };
+  if (res.won && res.shootout)
+    return { title: "Nerves Of Steel", sub: "Settled from twelve yards." };
+  if (res.won && res.extraTime)
+    return { title: "Won In Extra Time", sub: "Deep into the night, your XI found a way." };
+  if (res.won && margin >= 4)
+    return { title: "Total Domination", sub: "Ruthless from the first whistle." };
   if (res.won && margin >= 2) return { title: "Statement Victory", sub: "Never in doubt." };
-  if (res.won) return { title: "Bragging Rights", sub: "The narrowest of margins — and they're yours." };
+  if (res.won)
+    return { title: "Bragging Rights", sub: "The narrowest of margins — and they're yours." };
   if (res.shootout) return { title: "Agony From The Spot", sub: "One kick from glory." };
   if (res.extraTime) return { title: "Beaten In Extra Time", sub: "So close, for so long." };
   if (margin >= -1) return { title: "Cruel Ending", sub: "One moment decided it." };

@@ -67,7 +67,11 @@ export function UclLineupPanel({ squad, title = "Your XI" }: { squad: Squad; tit
               const club = UCL_CLUB_BY_ID[c.clubId];
               return (
                 <div key={c.clubId} className="flex items-center gap-1.5 text-[11px] leading-tight">
-                  <Crest src={club?.crestAsset ?? ""} alt={club?.displayName ?? c.clubId} size={13} />
+                  <Crest
+                    src={club?.crestAsset ?? ""}
+                    alt={club?.displayName ?? c.clubId}
+                    size={13}
+                  />
                   <span className="min-w-0 flex-1 truncate text-foreground/85">
                     {club?.displayName ?? c.clubId}
                   </span>
