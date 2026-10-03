@@ -70,12 +70,12 @@ export const Route = createFileRoute("/versus")({
       {
         name: "description",
         content:
-          "Draft head-to-head against a friend. Same eleven clubs, ten seconds a pick, one winner.",
+          "Draft head-to-head against a friend. Same eleven clubs, take your time, one winner.",
       },
       { property: "og:title", content: "Play vs Enemy — The Comeback" },
       {
         property: "og:description",
-        content: "Same clubs. Ten seconds a pick. Steal his stars and break his chemistry.",
+        content: "Same clubs. Steal his stars and break his chemistry.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -665,8 +665,12 @@ function DraftRoom({
   useEffect(() => {
     const done = Math.min(myPicks.length, oppPicks.length) - 1;
     if (done < 0 || revealedRef.current >= done) return;
-    const mine = PLAYER_BY_ID[myPicks[done]?.player_id ?? ""];
-    const theirs = PLAYER_BY_ID[oppPicks[done]?.player_id ?? ""];
+    const mine =
+      PLAYER_BY_ID[myPicks[done]?.player_id ?? ""] ??
+      UCL_PLAYER_BY_ID[myPicks[done]?.player_id ?? ""];
+    const theirs =
+      PLAYER_BY_ID[oppPicks[done]?.player_id ?? ""] ??
+      UCL_PLAYER_BY_ID[oppPicks[done]?.player_id ?? ""];
     if (!mine || !theirs) return;
     revealedRef.current = done;
     setPicking(null);
@@ -733,7 +737,6 @@ function DraftRoom({
     // 120-200 strength pipeline instead of nationality chemistry.
     const chems = ucl ? { home: uclStrengthOf(h).chem, away: uclStrengthOf(g).chem } : null;
     return simulateVersus(h, g, seedFrom(room.id), chems);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey, room.id, ucl]);
   const result = useMemo(() => (versus ? fromPerspective(versus, me) : null), [versus, me]);
 
@@ -879,7 +882,11 @@ function DraftRoom({
                       : "hover:-translate-y-0.5 hover:border-gold/60 hover:bg-secondary/40"
                   }`}
                 >
-                  {ucl ? <UclCardClubs player={p} drafted={myUclDrafted} /> : <Flag nation={p.nation} />}
+                  {ucl ? (
+                    <UclConnectionBadge player={p} drafted={myUclDrafted} />
+                  ) : (
+                    <Flag nation={p.nation} />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-foreground">
                       {p.name}
@@ -917,7 +924,7 @@ function DraftRoom({
             Your XI
           </p>
           <div className="mx-auto max-w-[280px]">
-            <Pitch squad={mySquad} compact ucl={ucl} />
+            {ucl ? <UclLineupPanel squad={mySquad} /> : <Pitch squad={mySquad} compact />}
           </div>
         </div>
       </div>
