@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Flag } from "@/components/Flag";
 import { Pitch } from "@/components/Pitch";
 import { OpponentRibbon } from "@/components/OpponentRibbon";
+import { UclLineupPanel } from "@/components/UclLineupPanel";
 import { ShareResult } from "@/components/ShareResult";
 import { Crest } from "@/components/Crest";
 import { Rating, ScorerList, Section, Shell, Stat, badgeFor } from "@/components/GameUI";
@@ -70,12 +71,12 @@ export const Route = createFileRoute("/versus")({
       {
         name: "description",
         content:
-          "Draft head-to-head against a friend. Same eleven clubs, ten seconds a pick, one winner.",
+          "Draft head-to-head against a friend. Same eleven clubs, take your time, one winner.",
       },
       { property: "og:title", content: "Play vs Enemy — The Comeback" },
       {
         property: "og:description",
-        content: "Same clubs. Ten seconds a pick. Steal his stars and break his chemistry.",
+        content: "Same clubs. Steal his stars and break his chemistry.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -665,8 +666,12 @@ function DraftRoom({
   useEffect(() => {
     const done = Math.min(myPicks.length, oppPicks.length) - 1;
     if (done < 0 || revealedRef.current >= done) return;
-    const mine = PLAYER_BY_ID[myPicks[done]?.player_id ?? ""];
-    const theirs = PLAYER_BY_ID[oppPicks[done]?.player_id ?? ""];
+    const mine =
+      PLAYER_BY_ID[myPicks[done]?.player_id ?? ""] ??
+      UCL_PLAYER_BY_ID[myPicks[done]?.player_id ?? ""];
+    const theirs =
+      PLAYER_BY_ID[oppPicks[done]?.player_id ?? ""] ??
+      UCL_PLAYER_BY_ID[oppPicks[done]?.player_id ?? ""];
     if (!mine || !theirs) return;
     revealedRef.current = done;
     setPicking(null);
@@ -733,7 +738,6 @@ function DraftRoom({
     // 120-200 strength pipeline instead of nationality chemistry.
     const chems = ucl ? { home: uclStrengthOf(h).chem, away: uclStrengthOf(g).chem } : null;
     return simulateVersus(h, g, seedFrom(room.id), chems);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey, room.id, ucl]);
   const result = useMemo(() => (versus ? fromPerspective(versus, me) : null), [versus, me]);
 
@@ -879,7 +883,11 @@ function DraftRoom({
                       : "hover:-translate-y-0.5 hover:border-gold/60 hover:bg-secondary/40"
                   }`}
                 >
-                  {ucl ? <UclCardClubs player={p} drafted={myUclDrafted} /> : <Flag nation={p.nation} />}
+                  {ucl ? (
+                    <UclConnectionBadge player={p} drafted={myUclDrafted} />
+                  ) : (
+                    <Flag nation={p.nation} />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-foreground">
                       {p.name}
@@ -917,7 +925,7 @@ function DraftRoom({
             Your XI
           </p>
           <div className="mx-auto max-w-[280px]">
-            <Pitch squad={mySquad} compact ucl={ucl} />
+            {ucl ? <UclLineupPanel squad={mySquad} /> : <Pitch squad={mySquad} compact />}
           </div>
         </div>
       </div>
@@ -986,13 +994,25 @@ function DraftRoom({
   );
 }
 
-function RevealRow({ label, player, ucl = false }: { label: string; player: Player; ucl?: boolean }) {
+function RevealRow({
+  label,
+  player,
+  ucl = false,
+}: {
+  label: string;
+  player: Player;
+  ucl?: boolean;
+}) {
   const crest = ucl ? uclTeamCrest(player) : null;
   return (
     <div className="animate-screen mt-5">
       <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">{label}</p>
       <div className="mt-2 flex items-center justify-center gap-2">
-        {crest ? <Crest src={crest} alt={player.club} size={22} /> : <Flag nation={player.nation} size={22} />}
+        {crest ? (
+          <Crest src={crest} alt={player.club} size={22} />
+        ) : (
+          <Flag nation={player.nation} size={22} />
+        )}
         <span className="font-display text-lg font-bold text-foreground">{player.name}</span>
         <Rating value={player.ovr} />
       </div>
@@ -1013,26 +1033,28 @@ function orderedConnections(
   ];
 }
 
-function UclCardClubs({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {
+function uclCandidateConnectionCount(player: Player, drafted: UclHistoricalPlayer[]): number {
   const hist = uclHistoricalOf(player);
-  if (!hist) return null;
-  const ordered = orderedConnections(hist, drafted);
-  const shown = ordered.slice(0, 3);
-  const extra = ordered.length - shown.length;
-  return (
-    <span className="flex w-14 shrink-0 flex-wrap items-center justify-end gap-1">
-      {shown.map((c) => (
-        <Crest
-          key={c.clubId}
-          src={UCL_CLUB_BY_ID[c.clubId]?.crestAsset ?? ""}
-          alt={UCL_CLUB_BY_ID[c.clubId]?.displayName ?? c.clubId}
-          size={16}
-          glow={c.connectedPlayerNames.length > 0}
-        />
-      ))}
-      {extra > 0 && <span className="text-[9px] text-muted-foreground">+{extra}</span>}
-    </span>
-  );
+  if (!hist) return 0;
+  // New unique pairwise connections: count each drafted player at most once,
+  // even when a pair shares several eligible clubs.
+  const names = new Set<string>();
+  for (const c of candidateClubConnections(hist, drafted)) {
+    for (const n of c.connectedPlayerNames) names.add(n);
+  }
+  return names.size;
+}
+
+function UclConnectionBadge({
+  player,
+  drafted,
+}: {
+  player: Player;
+  drafted: UclHistoricalPlayer[];
+}) {
+  const n = uclCandidateConnectionCount(player, drafted);
+  if (n <= 0) return <span className="w-8 shrink-0" />;
+  return <span className="shrink-0 text-[13px] text-gold">🔗×{n}</span>;
 }
 
 function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {

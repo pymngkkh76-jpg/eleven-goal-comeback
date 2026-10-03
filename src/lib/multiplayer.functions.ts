@@ -27,7 +27,12 @@ async function admin() {
 export const createRoomServer = createServerFn({ method: "POST" })
   .inputValidator((data) =>
     z
-      .object({ device: deviceId, name: displayName, code: roomCode, mode: z.enum(["classic", "ucl"]).default("classic") })
+      .object({
+        device: deviceId,
+        name: displayName,
+        code: roomCode,
+        mode: z.enum(["classic", "ucl"]).default("classic"),
+      })
       .parse(data),
   )
   .handler(async ({ data }) => {

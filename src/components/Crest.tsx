@@ -10,6 +10,9 @@ export function Crest({
   glow?: boolean;
 }) {
   if (!src) return null;
+  // Juventus exception: the supplied crest is near-black and disappears on the
+  // dark UCL background, so render that one artwork light.
+  const light = src.includes("juventus");
   return (
     <img
       src={src}
@@ -18,7 +21,9 @@ export function Crest({
       width={size}
       height={size}
       style={{ width: size, height: size }}
-      className={`ucl-crest shrink-0 object-contain ${glow ? "ucl-crest-glow" : ""}`}
+      className={`ucl-crest shrink-0 object-contain ${light ? "ucl-crest-light" : ""} ${
+        glow ? "ucl-crest-glow" : ""
+      }`}
     />
   );
 }

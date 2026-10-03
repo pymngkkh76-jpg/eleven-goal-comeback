@@ -363,20 +363,10 @@ export type Database = {
         Args: { _name: string; _nation: string; _player: string }
         Returns: undefined
       }
-      mp_create_room:
-        | {
-            Args: { _code: string; _device: string; _name: string }
-            Returns: Json
-          }
-        | {
-            Args: {
-              _code: string
-              _device: string
-              _mode?: string
-              _name: string
-            }
-            Returns: Json
-          }
+      mp_create_room: {
+        Args: { _code: string; _device: string; _mode?: string; _name: string }
+        Returns: Json
+      }
       mp_join_room: {
         Args: { _code: string; _device: string; _name: string }
         Returns: Json
