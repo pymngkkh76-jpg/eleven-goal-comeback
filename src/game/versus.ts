@@ -298,7 +298,13 @@ export function simulateVersus(
 
   if (home_ === away_) {
     add(120, "info", "🎯", "neutral", "It all comes down to penalties.");
-    const conv = (s: Side) => 0.7 + (teamScore(squads[s]) - 120) / 800;
+    // Keep the mode's chemistry source through penalties: in UCL mode the
+    // override supplies career-connection chemistry, never nationality.
+    const conv = (s: Side) =>
+      0.7 +
+      ((chemOverride ? teamScoreWithChem(squads[s], chemOverride[s]) : teamScore(squads[s])) -
+        120) /
+        800;
     let h = 0;
     let a = 0;
     for (let i = 0; i < 5; i++) {

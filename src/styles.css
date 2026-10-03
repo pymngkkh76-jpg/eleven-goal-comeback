@@ -258,3 +258,8 @@
 /* UCL Night accents */
 @utility ucl-accent { color: oklch(0.8 0.13 225); }
 @utility ucl-crest-glow { filter: drop-shadow(0 0 4px oklch(0.82 0.14 225 / 90%)); }
+
+/* Juventus-only exception: near-black crest rendered light on the dark UCL bg. */
+.ucl-crest-light {
+  filter: invert(1) brightness(1.6) saturate(0.4);
+}

@@ -60,7 +60,11 @@ export function OpponentRibbon({ name, squad, ucl = false }: { name: string; squ
           <div onClick={(e) => e.stopPropagation()} className="glass-card animate-pop w-full max-w-sm rounded-xl p-5">
             <p className="text-[10px] uppercase tracking-[0.35em] text-gold">{name}&apos;s XI</p>
             <div className="mt-3">
-              <Pitch squad={squad} ucl={ucl} />
+              {ucl ? (
+                <UclLineupPanel squad={squad} title={`${name}'s XI`} />
+              ) : (
+                <Pitch squad={squad} />
+              )}
             </div>
             <button
               onClick={() => setOpen(false)}

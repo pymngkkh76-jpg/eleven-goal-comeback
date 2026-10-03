@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Flag } from "@/components/Flag";
 import { Pitch } from "@/components/Pitch";
 import { OpponentRibbon } from "@/components/OpponentRibbon";
+import { UclLineupPanel } from "@/components/UclLineupPanel";
 import { ShareResult } from "@/components/ShareResult";
 import { Crest } from "@/components/Crest";
 import { Rating, ScorerList, Section, Shell, Stat, badgeFor } from "@/components/GameUI";
@@ -1020,26 +1021,31 @@ function orderedConnections(
   ];
 }
 
-function UclCardClubs({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {
+function uclCandidateConnectionCount(
+  player: Player,
+  drafted: UclHistoricalPlayer[],
+): number {
   const hist = uclHistoricalOf(player);
-  if (!hist) return null;
-  const ordered = orderedConnections(hist, drafted);
-  const shown = ordered.slice(0, 3);
-  const extra = ordered.length - shown.length;
-  return (
-    <span className="flex w-14 shrink-0 flex-wrap items-center justify-end gap-1">
-      {shown.map((c) => (
-        <Crest
-          key={c.clubId}
-          src={UCL_CLUB_BY_ID[c.clubId]?.crestAsset ?? ""}
-          alt={UCL_CLUB_BY_ID[c.clubId]?.displayName ?? c.clubId}
-          size={16}
-          glow={c.connectedPlayerNames.length > 0}
-        />
-      ))}
-      {extra > 0 && <span className="text-[9px] text-muted-foreground">+{extra}</span>}
-    </span>
-  );
+  if (!hist) return 0;
+  // New unique pairwise connections: count each drafted player at most once,
+  // even when a pair shares several eligible clubs.
+  const names = new Set<string>();
+  for (const c of candidateClubConnections(hist, drafted)) {
+    for (const n of c.connectedPlayerNames) names.add(n);
+  }
+  return names.size;
+}
+
+function UclConnectionBadge({
+  player,
+  drafted,
+}: {
+  player: Player;
+  drafted: UclHistoricalPlayer[];
+}) {
+  const n = uclCandidateConnectionCount(player, drafted);
+  if (n <= 0) return <span className="w-8 shrink-0" />;
+  return <span className="shrink-0 text-[13px] text-gold">🔗×{n}</span>;
 }
 
 function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {
