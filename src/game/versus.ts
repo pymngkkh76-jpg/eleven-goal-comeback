@@ -93,7 +93,7 @@ function weightedPick(
 }
 
 const poisson = (lambda: number, rnd: () => number) => {
-  let l = Math.exp(-lambda),
+  const l = Math.exp(-lambda),
     k = 0,
     p = 1;
   do {
