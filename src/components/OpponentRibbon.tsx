@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Crest } from "@/components/Crest";
 import { Flag } from "@/components/Flag";
 import { Pitch } from "@/components/Pitch";
+import { UclLineupPanel } from "@/components/UclLineupPanel";
 import { SLOTS, type Squad, type SlotId } from "@/game/engine";
 import type { Player } from "@/game/data";
 import { uclTeamCrest } from "@/game/ucl/adapter";
