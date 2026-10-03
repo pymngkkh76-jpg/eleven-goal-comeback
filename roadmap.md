@@ -3,6 +3,6 @@
 1. [done] Hall of Rivals button beneath Home on the Temporary Game Name screen (Play vs Friend).
 2. [done] Keep Temporary Game Name between matches (no auto-reset to Permanent).
 3. [done] Integrate UCL Mode package: crests to public/assets/clubs, supplied data/chemistry module, Classic/UCL mode selection in multiplayer, UCL draft UI (crest cards, connection hints, hidden chemistry), mode through rooms, existing simulator/stats.
-4. [in progress] Validation pass (Classic unchanged, UCL flows, Hall of Rivals, temporary name).
-5. [pending] Routine security package update (tanstack) at the end.
-
+4. [done] Consolidated UCL update: card connection badges (×N, ×0 hidden), XI + Club Cores panel in draft, reveal crest lookup, UCL-aware penalties, stale copy removed, obsolete 3-arg mp_create_room dropped (migration, 4-arg kept), lint/typecheck clean.
+5. [done] Validation pass: two-player UCL draft simulated end to end in preview (join, 11 rounds, reveal crests, live match, no console errors); name-taken validation observed.
+6. [done] Routine security package update (tanstack) at the end.
