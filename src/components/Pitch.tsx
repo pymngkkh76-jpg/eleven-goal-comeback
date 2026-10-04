@@ -1,7 +1,8 @@
 import { SLOTS, type Squad } from "@/game/engine";
 import { Crest } from "@/components/Crest";
 import { Flag } from "@/components/Flag";
-import { uclTeamCrest } from "@/game/ucl/adapter";
+import { uclSquadHistorical, uclTeamCrest } from "@/game/ucl/adapter";
+import { clubCrest, representedCores } from "@/game/ucl/primary";
 
 export function Pitch({
   squad,
@@ -14,6 +15,7 @@ export function Pitch({
   badges?: Record<string, string>;
   ucl?: boolean;
 }) {
+  const cores = ucl ? representedCores(uclSquadHistorical(squad)) : new Map<string, string>();
   return (
     <div
       className={`relative w-full overflow-hidden rounded-xl border border-border ${compact ? "aspect-[3/4]" : "aspect-[3/4] sm:aspect-[4/5]"}`}
@@ -26,7 +28,7 @@ export function Pitch({
       <div className="pointer-events-none absolute left-1/2 top-1/2 h-[18%] w-[26%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" />
       {SLOTS.map((s) => {
         const p = squad[s.id];
-        const crest = p && ucl ? uclTeamCrest(p) : null;
+        const crest = p && ucl ? (clubCrest(cores.get(p.id)) ?? uclTeamCrest(p)) : null;
         return (
           <div
             key={s.id}
