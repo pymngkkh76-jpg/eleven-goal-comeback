@@ -20,6 +20,7 @@ import {
 } from "@/game/ucl/adapter";
 import { candidateClubConnections, connectionLabel } from "@/game/ucl/chemistry";
 import { UCL_CLUB_BY_ID, type UclHistoricalPlayer } from "@/game/ucl/data";
+import { primaryClubCrest } from "@/game/ucl/primary";
 import {
   SLOTS,
   availableSlots,
@@ -884,7 +885,13 @@ function DraftRoom({
                   }`}
                 >
                   {ucl ? (
-                    <UclConnectionBadge player={p} drafted={myUclDrafted} />
+                    <span className="flex w-6 shrink-0 justify-center">
+                      <Crest
+                        src={primaryClubCrest(uclHistoricalOf(p)) ?? ""}
+                        alt={p.club}
+                        size={22}
+                      />
+                    </span>
                   ) : (
                     <Flag nation={p.nation} />
                   )}
@@ -904,6 +911,7 @@ function DraftRoom({
                               : `${p.positions.join(" · ")} · ${p.nation}`}
                     </span>
                   </span>
+                  {ucl && <UclConnectionBadge player={p} drafted={myUclDrafted} />}
                   <Rating value={p.ovr} />
                 </button>
               );
@@ -924,6 +932,16 @@ function DraftRoom({
           <p className="mb-2 text-[10px] uppercase tracking-[0.35em] text-muted-foreground">
             Your XI
           </p>
+          {ucl && myUclDrafted.length > 0 && (
+            <div className="mx-auto mb-2 flex max-w-[280px] justify-center gap-4 text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+              <span>
+                Team Rating <span className="text-gold">{myStrength.rating}</span>
+              </span>
+              <span>
+                Chemistry <span className="text-gold">{myStrength.chem}</span>
+              </span>
+            </div>
+          )}
           <div className="mx-auto max-w-[280px]">
             {ucl ? <UclLineupPanel squad={mySquad} /> : <Pitch squad={mySquad} compact />}
           </div>

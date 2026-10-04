@@ -3423,7 +3423,8 @@ export const UCL_CAREER_PROFILES: UclCareerProfile[] = [
     "europeanTopFlightClubIds": [
       "dundee_united",
       "hull_city",
-      "liverpool"
+      "liverpool",
+      "tottenham_hotspur"
     ]
   },
   {
@@ -3466,7 +3467,8 @@ export const UCL_CAREER_PROFILES: UclCareerProfile[] = [
       "chelsea",
       "fiorentina",
       "roma",
-      "liverpool"
+      "liverpool",
+      "trabzonspor"
     ]
   },
   {
@@ -3538,7 +3540,8 @@ export const UCL_CAREER_PROFILES: UclCareerProfile[] = [
       "chelsea",
       "watford",
       "bournemouth",
-      "manchester_city"
+      "manchester_city",
+      "fenerbahce"
     ]
   },
   {
@@ -3548,7 +3551,8 @@ export const UCL_CAREER_PROFILES: UclCareerProfile[] = [
     "europeanTopFlightClubIds": [
       "villarreal",
       "atletico_madrid",
-      "manchester_city"
+      "manchester_city",
+      "barcelona"
     ]
   },
   {
@@ -3570,7 +3574,8 @@ export const UCL_CAREER_PROFILES: UclCareerProfile[] = [
     "nationality": "Portugal",
     "europeanTopFlightClubIds": [
       "monaco",
-      "manchester_city"
+      "manchester_city",
+      "real_madrid"
     ]
   },
   {
@@ -3908,7 +3913,9 @@ export const UCL_CAREER_PROFILES: UclCareerProfile[] = [
       "juventus",
       "chelsea",
       "atletico_madrid",
-      "ac_milan"
+      "ac_milan",
+      "galatasaray",
+      "como"
     ]
   },
   {
@@ -5650,6 +5657,11 @@ export const UCL_CLUBS: UclClub[] = [
     "clubId": "istanbul_basaksehir",
     "displayName": "İstanbul Başakşehir",
     "crestAsset": "/assets/clubs/istanbul_basaksehir.svg"
+  },
+  {
+    "clubId": "trabzonspor",
+    "displayName": "Trabzonspor",
+    "crestAsset": ""
   }
 ] as UclClub[];
 
