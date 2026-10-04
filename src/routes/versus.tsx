@@ -20,6 +20,7 @@ import {
 } from "@/game/ucl/adapter";
 import { candidateClubConnections, connectionLabel } from "@/game/ucl/chemistry";
 import { UCL_CLUB_BY_ID, type UclHistoricalPlayer } from "@/game/ucl/data";
+import { primaryClubCrest } from "@/game/ucl/primary";
 import {
   SLOTS,
   availableSlots,
