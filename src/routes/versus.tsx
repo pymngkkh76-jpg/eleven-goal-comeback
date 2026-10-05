@@ -329,7 +329,11 @@ function PermanentGate({ onSaved }: { onSaved: (p: RivalPlayer) => void }) {
         >
           Home
         </Link>
-        <Button asChild variant="ghost" className="btn-ghost-gold mt-3 h-auto w-full py-3 text-[11px] uppercase">
+        <Button
+          asChild
+          variant="ghost"
+          className="btn-ghost-gold mt-3 h-auto w-full py-3 text-[11px] uppercase"
+        >
           <Link to="/rivals">Hall of Rivals</Link>
         </Button>
       </div>
@@ -1081,7 +1085,9 @@ function UclConnectionBadge({
 function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {
   const hist = uclHistoricalOf(player);
   if (!hist) return null;
-  const ordered = orderedConnections(hist, drafted).filter((c) => c.connectedPlayerNames.length > 0);
+  const ordered = orderedConnections(hist, drafted).filter(
+    (c) => c.connectedPlayerNames.length > 0,
+  );
   if (!ordered.length) return null;
   return (
     <div className="mt-4">
@@ -1287,7 +1293,9 @@ function VersusEnd({
           </span>
         </div>
         {result.usXg !== undefined && result.themXg !== undefined && (
-          <p className="mt-3 text-[11px] text-gold">xG {result.usXg.toFixed(2)} – {result.themXg.toFixed(2)}</p>
+          <p className="mt-3 text-[11px] text-gold">
+            xG {result.usXg.toFixed(2)} – {result.themXg.toFixed(2)}
+          </p>
         )}
         {result.shootout && (
           <p className="mt-3 text-[11px] uppercase tracking-[0.3em] text-gold">

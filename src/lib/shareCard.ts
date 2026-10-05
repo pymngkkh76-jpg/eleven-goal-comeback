@@ -120,7 +120,7 @@ function drawPitch(
     const p = squad[s.id];
     if (!p) continue;
     const cx = x + (0.06 + (s.x / 100) * 0.88) * w;
-    const cy = y + (0.045 + (s.y / 100) * 0.90) * h;
+    const cy = y + (0.045 + (s.y / 100) * 0.9) * h;
     const r = 22;
 
     ctx.save();
@@ -142,7 +142,8 @@ function drawPitch(
       const dh = (r - 1) * 2;
       const dw = ucl ? Math.min(dh, dh * ar) : dh * ar;
       const height = ucl ? dw / ar : dh;
-      if (ucl && flag.src.includes("juventus")) ctx.filter = "invert(1) brightness(1.6) saturate(0.4)";
+      if (ucl && flag.src.includes("juventus"))
+        ctx.filter = "invert(1) brightness(1.6) saturate(0.4)";
       ctx.drawImage(flag, cx - dw / 2, cy - height / 2, dw, height);
       ctx.restore();
     }
@@ -239,12 +240,20 @@ export async function renderShareCard(opts: {
   const CX = SHARE_W / 2;
 
   // header
-  text(ctx, versus ? `${versus.you.toUpperCase()} VS ${versus.opponent.toUpperCase()}` : "SECOND LEG · TRAILING 0–5", CX, 150, {
-    font: body(400, 20),
-    fill: MUTED,
-    align: "center",
-    spacing: 8,
-  });
+  text(
+    ctx,
+    versus
+      ? `${versus.you.toUpperCase()} VS ${versus.opponent.toUpperCase()}`
+      : "SECOND LEG · TRAILING 0–5",
+    CX,
+    150,
+    {
+      font: body(400, 20),
+      fill: MUTED,
+      align: "center",
+      spacing: 8,
+    },
+  );
   text(ctx, "THE COMEBACK", CX, 232, {
     font: display(900, 68),
     fill: goldFill(ctx, 232, 68),
@@ -275,18 +284,34 @@ export async function renderShareCard(opts: {
 
   const leftC = M + (SHARE_W - M * 2) / 4;
   const rightC = SHARE_W - M - (SHARE_W - M * 2) / 4;
-  text(ctx, versus ? versus.you.toUpperCase() : "SECOND LEG", leftC, boxY + 62, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
+  text(ctx, versus ? versus.you.toUpperCase() : "SECOND LEG", leftC, boxY + 62, {
+    font: body(400, 19),
+    fill: MUTED,
+    align: "center",
+    spacing: 6,
+  });
   text(ctx, `${result.us} – ${result.them}`, leftC, boxY + 150, {
     font: display(900, 76),
     fill: "rgba(248,244,235,0.96)",
     align: "center",
   });
-  text(ctx, versus ? versus.opponent.toUpperCase() : "AGGREGATE", rightC, boxY + 62, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
-  text(ctx, versus ? `${result.them} – ${result.us}` : `${result.us} – ${result.them + 5}`, rightC, boxY + 150, {
-    font: display(900, 76),
-    fill: goldFill(ctx, boxY + 150, 76),
+  text(ctx, versus ? versus.opponent.toUpperCase() : "AGGREGATE", rightC, boxY + 62, {
+    font: body(400, 19),
+    fill: MUTED,
     align: "center",
+    spacing: 6,
   });
+  text(
+    ctx,
+    versus ? `${result.them} – ${result.us}` : `${result.us} – ${result.them + 5}`,
+    rightC,
+    boxY + 150,
+    {
+      font: display(900, 76),
+      fill: goldFill(ctx, boxY + 150, 76),
+      align: "center",
+    },
+  );
   if (result.shootout) {
     text(ctx, `PENALTIES ${result.shootout.us} – ${result.shootout.them}`, CX, boxY + 205, {
       font: body(500, 22),
@@ -295,18 +320,32 @@ export async function renderShareCard(opts: {
       spacing: 5,
     });
   } else {
-    text(ctx, result.won ? (versus ? "VICTORY" : "TIE WON ON AGGREGATE") : versus ? "DEFEATED" : "ELIMINATED", CX, boxY + 205, {
-      font: body(500, 20),
-      fill: result.won ? GOLD : MUTED,
-      align: "center",
-      spacing: 5,
-    });
+    text(
+      ctx,
+      result.won
+        ? versus
+          ? "VICTORY"
+          : "TIE WON ON AGGREGATE"
+        : versus
+          ? "DEFEATED"
+          : "ELIMINATED",
+      CX,
+      boxY + 205,
+      {
+        font: body(500, 20),
+        fill: result.won ? GOLD : MUTED,
+        align: "center",
+        spacing: 5,
+      },
+    );
   }
 
   // goalscorers
   if (result.usXg !== undefined && result.themXg !== undefined) {
     text(ctx, `xG ${result.usXg.toFixed(2)} – ${result.themXg.toFixed(2)}`, CX, 704, {
-      font: body(500, 22), fill: GOLD, align: "center",
+      font: body(500, 22),
+      fill: GOLD,
+      align: "center",
     });
   }
   let y = 740;
@@ -346,13 +385,23 @@ export async function renderShareCard(opts: {
 
   // stats
   const statY = 960;
-  text(ctx, "TEAM RATING", leftC, statY, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
+  text(ctx, "TEAM RATING", leftC, statY, {
+    font: body(400, 19),
+    fill: MUTED,
+    align: "center",
+    spacing: 6,
+  });
   text(ctx, String(rating), leftC, statY + 66, {
     font: display(900, 58),
     fill: goldFill(ctx, statY + 66, 58),
     align: "center",
   });
-  text(ctx, "CHEMISTRY", rightC, statY, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
+  text(ctx, "CHEMISTRY", rightC, statY, {
+    font: body(400, 19),
+    fill: MUTED,
+    align: "center",
+    spacing: 6,
+  });
   text(ctx, String(chem), rightC, statY + 66, {
     font: display(900, 58),
     fill: goldFill(ctx, statY + 66, 58),
@@ -388,9 +437,13 @@ export async function renderShareCard(opts: {
 
   const players = Object.values(squad).filter(Boolean) as Player[];
   const crests = ucl ? representedSquadCrests(squad) : {};
-  const loaded = await Promise.all(players.map((p) => loadImage(
-    ucl ? crests[p.id] ?? null : `https://flagcdn.com/w160/${flagCode(p.nation)}.png`,
-  )));
+  const loaded = await Promise.all(
+    players.map((p) =>
+      loadImage(
+        ucl ? (crests[p.id] ?? null) : `https://flagcdn.com/w160/${flagCode(p.nation)}.png`,
+      ),
+    ),
+  );
   const flags: Record<string, HTMLImageElement> = {};
   players.forEach((p, i) => {
     const img = loaded[i];
@@ -417,6 +470,9 @@ export async function renderShareCard(opts: {
   });
 
   return await new Promise<Blob>((resolve, reject) =>
-    c.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not render share card"))), "image/png"),
+    c.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("Could not render share card"))),
+      "image/png",
+    ),
   );
 }

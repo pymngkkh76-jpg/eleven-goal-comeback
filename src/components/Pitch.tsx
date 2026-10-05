@@ -36,7 +36,9 @@ export function Pitch({
           >
             <div
               className={`mx-auto flex items-center justify-center rounded-full border text-[10px] font-semibold transition-all ${
-                p ? "border-gold/60 bg-background/80" : "border-dashed border-border bg-background/40"
+                p
+                  ? "border-gold/60 bg-background/80"
+                  : "border-dashed border-border bg-background/40"
               } ${compact ? "h-7 w-7" : "h-9 w-9"}`}
             >
               {p ? (

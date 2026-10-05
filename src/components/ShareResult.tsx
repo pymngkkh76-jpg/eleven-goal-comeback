@@ -98,7 +98,10 @@ export function ShareResult({
               alt="The Comeback match result share card"
               className="w-full rounded-lg border border-border"
             />
-            <button onClick={share} className="btn-gold rounded-md py-3 font-display text-xs font-bold uppercase">
+            <button
+              onClick={share}
+              className="btn-gold rounded-md py-3 font-display text-xs font-bold uppercase"
+            >
               Share…
             </button>
             <button
