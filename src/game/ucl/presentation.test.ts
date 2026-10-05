@@ -19,7 +19,6 @@ describe("UCL represented pitch/share crests and candidate counts", () => {
         const player = UCL_PLAYER_BY_ID[p.historicalPlayerId];
         expect(crests[player.id]).toBe(clubCrest(cores.get(player.id)) ?? uclTeamCrest(player));
       }
-      expect(uclConnectionCount(xi)).toBe(uclConnectionCount(xi));
     }
     expect(clubCrest("trabzonspor")).toBeNull();
     expect(clubCrest("missing_club")).toBeNull();
