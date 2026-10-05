@@ -56,6 +56,8 @@ export interface VersusResult {
   events: VersusEvent[];
   home: number;
   away: number;
+  homeXg: number;
+  awayXg: number;
   extraTime: boolean;
   shootout?: { home: number; away: number; winner: Side };
   winner: Side;
@@ -137,6 +139,7 @@ export function simulateVersus(
 
   let home_ = 0;
   let away_ = 0;
+  const xg: Record<Side, number> = { home: 0, away: 0 };
   const events: VersusEvent[] = [];
   const add = (
     minute: number,
@@ -217,6 +220,9 @@ export function simulateVersus(
       if (t.who === "home" || t.who === "away") {
         const s = t.who;
         const gk = squads[other(s)].GK;
+        // Observe each generated opportunity without consuming any random draws.
+        // With an available keeper, rolls below .31 fail; without one, below .27 fail.
+        xg[s] += gk && available[other(s)].has(gk.id) ? 0.69 : 0.73;
         const roll = rnd();
         if (roll < 0.2 && gk && available[other(s)].has(gk.id)) {
           contributions[gk.id].saves++;
@@ -367,6 +373,8 @@ export function simulateVersus(
     events,
     home: home_,
     away: away_,
+    homeXg: xg.home,
+    awayXg: xg.away,
     extraTime,
     shootout,
     winner,
@@ -394,6 +402,8 @@ export function fromPerspective(v: VersusResult, me: Side): MatchResult {
     events,
     us: mine(v.home, v.away),
     them: mine(v.away, v.home),
+    usXg: mine(v.homeXg, v.awayXg),
+    themXg: mine(v.awayXg, v.homeXg),
     extraTime: v.extraTime,
     shootout: v.shootout
       ? {

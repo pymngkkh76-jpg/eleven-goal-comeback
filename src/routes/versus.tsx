@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Flag } from "@/components/Flag";
 import { Pitch } from "@/components/Pitch";
 import { OpponentRibbon } from "@/components/OpponentRibbon";
-import { UclLineupPanel } from "@/components/UclLineupPanel";
+import { Button } from "@/components/ui/button";
 import { ShareResult } from "@/components/ShareResult";
 import { Crest } from "@/components/Crest";
 import { Rating, ScorerList, Section, Shell, Stat, badgeFor } from "@/components/GameUI";
@@ -18,7 +18,7 @@ import {
   uclTeamCrest,
   type MultiplayerMode,
 } from "@/game/ucl/adapter";
-import { candidateClubConnections, connectionLabel } from "@/game/ucl/chemistry";
+import { candidateClubConnections } from "@/game/ucl/chemistry";
 import { UCL_CLUB_BY_ID, type UclHistoricalPlayer } from "@/game/ucl/data";
 import { primaryClubCrest } from "@/game/ucl/primary";
 import {
@@ -488,6 +488,13 @@ function Menu({
         >
           Home
         </Link>
+        <Button
+          asChild
+          variant="ghost"
+          className="btn-ghost-gold mt-3 h-auto w-full py-3 text-[11px] uppercase"
+        >
+          <Link to="/rivals">Hall of Rivals</Link>
+        </Button>
       </div>
     </Shell>
   );
@@ -943,7 +950,7 @@ function DraftRoom({
             </div>
           )}
           <div className="mx-auto max-w-[280px]">
-            {ucl ? <UclLineupPanel squad={mySquad} /> : <Pitch squad={mySquad} compact />}
+            <Pitch squad={mySquad} compact ucl={ucl} />
           </div>
         </div>
       </div>
@@ -1072,17 +1079,20 @@ function UclConnectionBadge({
 }) {
   const n = uclCandidateConnectionCount(player, drafted);
   if (n <= 0) return <span className="w-8 shrink-0" />;
-  return <span className="shrink-0 text-[13px] text-gold">🔗×{n}</span>;
+  return <span className="shrink-0 text-[13px] text-gold">🔗</span>;
 }
 
 function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {
   const hist = uclHistoricalOf(player);
   if (!hist) return null;
-  const ordered = orderedConnections(hist, drafted);
+  const ordered = orderedConnections(hist, drafted).filter(
+    (c) => c.connectedPlayerNames.length > 0,
+  );
+  if (!ordered.length) return null;
   return (
     <div className="mt-4">
       <p className="text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
-        European career clubs
+        Connecting clubs
       </p>
       <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto pr-1">
         {ordered.map((c) => {
@@ -1104,7 +1114,7 @@ function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHisto
               </span>
               {connected && (
                 <span className="ucl-accent shrink-0 text-[9px] uppercase tracking-[0.15em]">
-                  {connectionLabel(c.connectedPlayerNames)}
+                  ×{c.connectedPlayerNames.length}
                 </span>
               )}
             </div>
@@ -1282,6 +1292,11 @@ function VersusEnd({
             {oppName}
           </span>
         </div>
+        {result.usXg !== undefined && result.themXg !== undefined && (
+          <p className="mt-3 text-[11px] text-gold">
+            xG {result.usXg.toFixed(2)} – {result.themXg.toFixed(2)}
+          </p>
+        )}
         {result.shootout && (
           <p className="mt-3 text-[11px] uppercase tracking-[0.3em] text-gold">
             Penalties {result.shootout.us} – {result.shootout.them}
@@ -1359,6 +1374,7 @@ function VersusEnd({
           chem={chem}
           headline={copy.title}
           versus={{ you: myName, opponent: oppName }}
+          ucl={ucl}
         />
         <button
           onClick={() => window.location.assign("/versus")}

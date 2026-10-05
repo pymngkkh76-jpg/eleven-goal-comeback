@@ -1,5 +1,6 @@
 import { SLOTS, type MatchResult, type Squad } from "@/game/engine";
 import { flagCode, type Player } from "@/game/data";
+import { representedSquadCrests } from "@/game/ucl/primary";
 
 export const SHARE_W = 1080;
 export const SHARE_H = 1920;
@@ -85,6 +86,7 @@ function drawPitch(
   squad: Squad,
   badges: Record<string, string>,
   flags: Record<string, HTMLImageElement>,
+  ucl = false,
 ) {
   ctx.save();
   roundRect(ctx, x, y, w, h, 26);
@@ -118,7 +120,7 @@ function drawPitch(
     const p = squad[s.id];
     if (!p) continue;
     const cx = x + (0.06 + (s.x / 100) * 0.88) * w;
-    const cy = y + (0.045 + (s.y / 100) * 0.90) * h;
+    const cy = y + (0.045 + (s.y / 100) * 0.9) * h;
     const r = 22;
 
     ctx.save();
@@ -131,13 +133,18 @@ function drawPitch(
     const flag = flags[p.id];
     if (flag) {
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
-      ctx.clip();
+      if (!ucl) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
+        ctx.clip();
+      }
       const ar = flag.naturalWidth / flag.naturalHeight || 1.5;
       const dh = (r - 1) * 2;
-      const dw = dh * ar;
-      ctx.drawImage(flag, cx - dw / 2, cy - dh / 2, dw, dh);
+      const dw = ucl ? Math.min(dh, dh * ar) : dh * ar;
+      const height = ucl ? dw / ar : dh;
+      if (ucl && flag.src.includes("juventus"))
+        ctx.filter = "invert(1) brightness(1.6) saturate(0.4)";
+      ctx.drawImage(flag, cx - dw / 2, cy - height / 2, dw, height);
       ctx.restore();
     }
 
@@ -170,13 +177,14 @@ function drawPitch(
   }
 }
 
-function loadFlag(nation: string): Promise<HTMLImageElement | null> {
+function loadImage(src: string | null): Promise<HTMLImageElement | null> {
+  if (!src) return Promise.resolve(null);
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
-    img.src = `https://flagcdn.com/w160/${flagCode(nation)}.png`;
+    img.src = src;
   });
 }
 
@@ -187,8 +195,9 @@ export async function renderShareCard(opts: {
   chem: number;
   headline: string;
   versus?: { you: string; opponent: string };
+  ucl?: boolean;
 }): Promise<Blob> {
-  const { result, squad, rating, chem, headline, versus } = opts;
+  const { result, squad, rating, chem, headline, versus, ucl = false } = opts;
 
   if (typeof document !== "undefined" && document.fonts) {
     await Promise.all([
@@ -202,7 +211,8 @@ export async function renderShareCard(opts: {
   const c = document.createElement("canvas");
   c.width = SHARE_W;
   c.height = SHARE_H;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new Error("Canvas is unavailable");
 
   // background
   ctx.fillStyle = "#07080b";
@@ -230,12 +240,20 @@ export async function renderShareCard(opts: {
   const CX = SHARE_W / 2;
 
   // header
-  text(ctx, versus ? `${versus.you.toUpperCase()} VS ${versus.opponent.toUpperCase()}` : "SECOND LEG · TRAILING 0–5", CX, 150, {
-    font: body(400, 20),
-    fill: MUTED,
-    align: "center",
-    spacing: 8,
-  });
+  text(
+    ctx,
+    versus
+      ? `${versus.you.toUpperCase()} VS ${versus.opponent.toUpperCase()}`
+      : "SECOND LEG · TRAILING 0–5",
+    CX,
+    150,
+    {
+      font: body(400, 20),
+      fill: MUTED,
+      align: "center",
+      spacing: 8,
+    },
+  );
   text(ctx, "THE COMEBACK", CX, 232, {
     font: display(900, 68),
     fill: goldFill(ctx, 232, 68),
@@ -266,18 +284,34 @@ export async function renderShareCard(opts: {
 
   const leftC = M + (SHARE_W - M * 2) / 4;
   const rightC = SHARE_W - M - (SHARE_W - M * 2) / 4;
-  text(ctx, versus ? versus.you.toUpperCase() : "SECOND LEG", leftC, boxY + 62, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
+  text(ctx, versus ? versus.you.toUpperCase() : "SECOND LEG", leftC, boxY + 62, {
+    font: body(400, 19),
+    fill: MUTED,
+    align: "center",
+    spacing: 6,
+  });
   text(ctx, `${result.us} – ${result.them}`, leftC, boxY + 150, {
     font: display(900, 76),
     fill: "rgba(248,244,235,0.96)",
     align: "center",
   });
-  text(ctx, versus ? versus.opponent.toUpperCase() : "AGGREGATE", rightC, boxY + 62, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
-  text(ctx, versus ? `${result.them} – ${result.us}` : `${result.us} – ${result.them + 5}`, rightC, boxY + 150, {
-    font: display(900, 76),
-    fill: goldFill(ctx, boxY + 150, 76),
+  text(ctx, versus ? versus.opponent.toUpperCase() : "AGGREGATE", rightC, boxY + 62, {
+    font: body(400, 19),
+    fill: MUTED,
     align: "center",
+    spacing: 6,
   });
+  text(
+    ctx,
+    versus ? `${result.them} – ${result.us}` : `${result.us} – ${result.them + 5}`,
+    rightC,
+    boxY + 150,
+    {
+      font: display(900, 76),
+      fill: goldFill(ctx, boxY + 150, 76),
+      align: "center",
+    },
+  );
   if (result.shootout) {
     text(ctx, `PENALTIES ${result.shootout.us} – ${result.shootout.them}`, CX, boxY + 205, {
       font: body(500, 22),
@@ -286,15 +320,34 @@ export async function renderShareCard(opts: {
       spacing: 5,
     });
   } else {
-    text(ctx, result.won ? (versus ? "VICTORY" : "TIE WON ON AGGREGATE") : versus ? "DEFEATED" : "ELIMINATED", CX, boxY + 205, {
-      font: body(500, 20),
-      fill: result.won ? GOLD : MUTED,
-      align: "center",
-      spacing: 5,
-    });
+    text(
+      ctx,
+      result.won
+        ? versus
+          ? "VICTORY"
+          : "TIE WON ON AGGREGATE"
+        : versus
+          ? "DEFEATED"
+          : "ELIMINATED",
+      CX,
+      boxY + 205,
+      {
+        font: body(500, 20),
+        fill: result.won ? GOLD : MUTED,
+        align: "center",
+        spacing: 5,
+      },
+    );
   }
 
   // goalscorers
+  if (result.usXg !== undefined && result.themXg !== undefined) {
+    text(ctx, `xG ${result.usXg.toFixed(2)} – ${result.themXg.toFixed(2)}`, CX, 704, {
+      font: body(500, 22),
+      fill: GOLD,
+      align: "center",
+    });
+  }
   let y = 740;
   text(ctx, "GOALSCORERS", CX, y, { font: body(500, 20), fill: GOLD, align: "center", spacing: 8 });
   rule(ctx, M + 160, SHARE_W - M - 160, y + 18, 0.2);
@@ -332,13 +385,23 @@ export async function renderShareCard(opts: {
 
   // stats
   const statY = 960;
-  text(ctx, "TEAM RATING", leftC, statY, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
+  text(ctx, "TEAM RATING", leftC, statY, {
+    font: body(400, 19),
+    fill: MUTED,
+    align: "center",
+    spacing: 6,
+  });
   text(ctx, String(rating), leftC, statY + 66, {
     font: display(900, 58),
     fill: goldFill(ctx, statY + 66, 58),
     align: "center",
   });
-  text(ctx, "CHEMISTRY", rightC, statY, { font: body(400, 19), fill: MUTED, align: "center", spacing: 6 });
+  text(ctx, "CHEMISTRY", rightC, statY, {
+    font: body(400, 19),
+    fill: MUTED,
+    align: "center",
+    spacing: 6,
+  });
   text(ctx, String(chem), rightC, statY + 66, {
     font: display(900, 58),
     fill: goldFill(ctx, statY + 66, 58),
@@ -373,14 +436,21 @@ export async function renderShareCard(opts: {
   });
 
   const players = Object.values(squad).filter(Boolean) as Player[];
-  const loaded = await Promise.all(players.map((p) => loadFlag(p.nation)));
+  const crests = ucl ? representedSquadCrests(squad) : {};
+  const loaded = await Promise.all(
+    players.map((p) =>
+      loadImage(
+        ucl ? (crests[p.id] ?? null) : `https://flagcdn.com/w160/${flagCode(p.nation)}.png`,
+      ),
+    ),
+  );
   const flags: Record<string, HTMLImageElement> = {};
   players.forEach((p, i) => {
     const img = loaded[i];
     if (img) flags[p.id] = img;
   });
 
-  drawPitch(ctx, pitchX, pitchY, pitchW, pitchH, squad, badges, flags);
+  drawPitch(ctx, pitchX, pitchY, pitchW, pitchH, squad, badges, flags, ucl);
 
   // motm
   text(ctx, `⭐ MAN OF THE MATCH · ${result.motm.name.toUpperCase()}`, CX, pitchY + pitchH + 66, {
@@ -400,6 +470,9 @@ export async function renderShareCard(opts: {
   });
 
   return await new Promise<Blob>((resolve, reject) =>
-    c.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not render share card"))), "image/png"),
+    c.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("Could not render share card"))),
+      "image/png",
+    ),
   );
 }

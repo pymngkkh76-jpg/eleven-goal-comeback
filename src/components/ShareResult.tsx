@@ -9,6 +9,7 @@ export function ShareResult({
   chem,
   headline,
   versus,
+  ucl = false,
 }: {
   result: MatchResult;
   squad: Squad;
@@ -16,6 +17,7 @@ export function ShareResult({
   chem: number;
   headline: string;
   versus?: { you: string; opponent: string };
+  ucl?: boolean;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -26,7 +28,7 @@ export function ShareResult({
     setBusy(true);
     setError(null);
     try {
-      const b = await renderShareCard({ result, squad, rating, chem, headline, versus });
+      const b = await renderShareCard({ result, squad, rating, chem, headline, versus, ucl });
       setBlob(b);
       setUrl(URL.createObjectURL(b));
     } catch {
@@ -34,7 +36,7 @@ export function ShareResult({
     } finally {
       setBusy(false);
     }
-  }, [result, squad, rating, chem, headline, versus]);
+  }, [result, squad, rating, chem, headline, versus, ucl]);
 
   const close = () => {
     if (url) URL.revokeObjectURL(url);
@@ -96,7 +98,10 @@ export function ShareResult({
               alt="The Comeback match result share card"
               className="w-full rounded-lg border border-border"
             />
-            <button onClick={share} className="btn-gold rounded-md py-3 font-display text-xs font-bold uppercase">
+            <button
+              onClick={share}
+              className="btn-gold rounded-md py-3 font-display text-xs font-bold uppercase"
+            >
               Share…
             </button>
             <button
