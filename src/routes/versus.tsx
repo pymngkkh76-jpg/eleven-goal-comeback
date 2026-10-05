@@ -329,13 +329,6 @@ function PermanentGate({ onSaved }: { onSaved: (p: RivalPlayer) => void }) {
         >
           Home
         </Link>
-        <Button
-          asChild
-          variant="ghost"
-          className="btn-ghost-gold mt-3 h-auto w-full py-3 text-[11px] uppercase"
-        >
-          <Link to="/rivals">Hall of Rivals</Link>
-        </Button>
       </div>
     </Shell>
   );
@@ -495,6 +488,13 @@ function Menu({
         >
           Home
         </Link>
+        <Button
+          asChild
+          variant="ghost"
+          className="btn-ghost-gold mt-3 h-auto w-full py-3 text-[11px] uppercase"
+        >
+          <Link to="/rivals">Hall of Rivals</Link>
+        </Button>
       </div>
     </Shell>
   );
