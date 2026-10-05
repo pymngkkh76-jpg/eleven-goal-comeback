@@ -10,8 +10,11 @@ describe("UCL represented pitch/share crests and candidate counts", () => {
     for (const count of [1, 5, 11]) {
       const xi = UCL_PLAYERS.slice(0, count);
       const squad: Squad = {};
-      xi.forEach((p, i) => { squad[SLOTS[i].id] = UCL_PLAYER_BY_ID[p.historicalPlayerId]; });
-      const cores = representedCores(xi), crests = representedSquadCrests(squad);
+      xi.forEach((p, i) => {
+        squad[SLOTS[i].id] = UCL_PLAYER_BY_ID[p.historicalPlayerId];
+      });
+      const cores = representedCores(xi),
+        crests = representedSquadCrests(squad);
       for (const p of xi) {
         const player = UCL_PLAYER_BY_ID[p.historicalPlayerId];
         expect(crests[player.id]).toBe(clubCrest(cores.get(player.id)) ?? uclTeamCrest(player));
@@ -34,6 +37,8 @@ describe("UCL represented pitch/share crests and candidate counts", () => {
     expect(conns.find((c) => c.clubId === "bayern_munich")?.connectedPlayerNames).toHaveLength(2);
     const unique = new Set(conns.flatMap((c) => c.connectedPlayerNames));
     expect(uclConnectionCount([...drafted, candidate]) - before).toBe(unique.size);
-    expect(candidateClubConnections(candidate, []).every((c) => c.connectedPlayerNames.length === 0)).toBe(true);
+    expect(
+      candidateClubConnections(candidate, []).every((c) => c.connectedPlayerNames.length === 0),
+    ).toBe(true);
   });
 });
