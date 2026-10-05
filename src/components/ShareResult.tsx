@@ -58,7 +58,12 @@ export function ShareResult({
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: "The Comeback" });
+        await navigator.share({
+          files: [file],
+          title: SHARE_TITLE,
+          text: SHARE_TEXT,
+          url: SHARE_URL,
+        });
       } catch {
         /* dismissed */
       }
