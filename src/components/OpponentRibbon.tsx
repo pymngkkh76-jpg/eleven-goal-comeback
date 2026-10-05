@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Crest } from "@/components/Crest";
 import { Flag } from "@/components/Flag";
 import { Pitch } from "@/components/Pitch";
-import { UclLineupPanel } from "@/components/UclLineupPanel";
 import { SLOTS, type Squad, type SlotId } from "@/game/engine";
 import type { Player } from "@/game/data";
 import { uclTeamCrest } from "@/game/ucl/adapter";
@@ -76,11 +75,7 @@ export function OpponentRibbon({
           >
             <p className="text-[10px] uppercase tracking-[0.35em] text-gold">{name}&apos;s XI</p>
             <div className="mt-3">
-              {ucl ? (
-                <UclLineupPanel squad={squad} title={`${name}'s XI`} />
-              ) : (
-                <Pitch squad={squad} />
-              )}
+              <Pitch squad={squad} ucl={ucl} />
             </div>
             <button
               onClick={() => setOpen(false)}

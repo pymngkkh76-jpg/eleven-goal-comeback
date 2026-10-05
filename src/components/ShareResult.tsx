@@ -9,6 +9,7 @@ export function ShareResult({
   chem,
   headline,
   versus,
+  ucl = false,
 }: {
   result: MatchResult;
   squad: Squad;
@@ -16,6 +17,7 @@ export function ShareResult({
   chem: number;
   headline: string;
   versus?: { you: string; opponent: string };
+  ucl?: boolean;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -26,7 +28,7 @@ export function ShareResult({
     setBusy(true);
     setError(null);
     try {
-      const b = await renderShareCard({ result, squad, rating, chem, headline, versus });
+      const b = await renderShareCard({ result, squad, rating, chem, headline, versus, ucl });
       setBlob(b);
       setUrl(URL.createObjectURL(b));
     } catch {
@@ -34,7 +36,7 @@ export function ShareResult({
     } finally {
       setBusy(false);
     }
-  }, [result, squad, rating, chem, headline, versus]);
+  }, [result, squad, rating, chem, headline, versus, ucl]);
 
   const close = () => {
     if (url) URL.revokeObjectURL(url);

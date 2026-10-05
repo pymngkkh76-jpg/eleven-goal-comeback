@@ -256,6 +256,9 @@ export interface MatchResult {
   us: number;
   them: number;
   extraTime: boolean;
+  /** Opportunity-derived xG for head-to-head results; absent in single-player. */
+  usXg?: number;
+  themXg?: number;
   shootout?: { us: number; them: number; won: boolean };
   won: boolean;
   motm: Player;
