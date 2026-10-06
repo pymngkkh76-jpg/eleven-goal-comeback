@@ -118,8 +118,8 @@ export function simulateVersus(
   const diff = scoreHome - scoreAway;
   const clamp = (v: number) => Math.max(0.25, Math.min(4.6, v));
   const lambdas: Record<Side, number> = {
-    home: clamp(1.05 * Math.exp(diff / 55)),
-    away: clamp(1.05 * Math.exp(-diff / 55)),
+    home: clamp(0.85 * Math.exp(diff / 55)),
+    away: clamp(0.85 * Math.exp(-diff / 55)),
   };
   // Low-quality attacking pressure (shots, blocks, saves, misses): richer play,
   // scaled by rating + chemistry, with a small conversion rate.

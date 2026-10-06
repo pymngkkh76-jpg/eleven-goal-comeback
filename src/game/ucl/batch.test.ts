@@ -42,7 +42,19 @@ describe("UCL correction batch", () => {
     const pool = UCL_TEAMS.flatMap((t) => t.players);
     const pickXi = (off: number): Squad => {
       const sq: Squad = {};
-      const need: [keyof Squad, string[]][] = [["GK", ["GK"]], ["LB", ["LB"]], ["LCB", ["CB"]], ["RCB", ["CB"]], ["RB", ["RB"]], ["LCM", ["CM", "CAM"]], ["CDM", ["CDM"]], ["RCM", ["CM", "CAM"]], ["LW", ["LW"]], ["ST", ["ST"]], ["RW", ["RW"]]];
+      const need: [keyof Squad, string[]][] = [
+        ["GK", ["GK"]],
+        ["LB", ["LB"]],
+        ["LCB", ["CB"]],
+        ["RCB", ["CB"]],
+        ["RB", ["RB"]],
+        ["LCM", ["CM", "CAM"]],
+        ["CDM", ["CDM"]],
+        ["RCM", ["CM", "CAM"]],
+        ["LW", ["LW"]],
+        ["ST", ["ST"]],
+        ["RW", ["RW"]],
+      ];
       const used = new Set<string>();
       for (const [slot, ps] of need) {
         const c = pool.filter((p) => !used.has(p.id) && p.positions.some((x) => ps.includes(x)));
@@ -52,17 +64,27 @@ describe("UCL correction batch", () => {
       }
       return sq;
     };
-    let goals = 0, xg = 0, zero = 0, shots = 0;
+    let goals = 0,
+      xg = 0,
+      zero = 0,
+      shots = 0;
     const N = 2000;
     for (let i = 0; i < N; i++) {
-      const h = pickXi(i), a = pickXi(i + 3);
+      const h = pickXi(i),
+        a = pickXi(i + 3);
       const r = simulateVersus(h, a, i * 31 + 7);
       expect(simulateVersus(h, a, i * 31 + 7)).toEqual(r);
-      goals += r.home + r.away; xg += r.homeXg + r.awayXg;
+      goals += r.home + r.away;
+      xg += r.homeXg + r.awayXg;
       zero += (r.homeXg === 0 ? 1 : 0) + (r.awayXg === 0 ? 1 : 0);
       shots += r.events.filter((e) => e.kind !== "yellow" && e.side !== "neutral").length;
     }
-    console.log({ goalsPerSide: goals / N / 2, xgPerSide: xg / N / 2, zeroXgRate: zero / N / 2, eventsPerMatch: shots / N });
+    console.log({
+      goalsPerSide: goals / N / 2,
+      xgPerSide: xg / N / 2,
+      zeroXgRate: zero / N / 2,
+      eventsPerMatch: shots / N,
+    });
     expect(goals / N / 2).toBeLessThan(1.8);
     expect(zero / N / 2).toBeLessThan(0.05);
   });
