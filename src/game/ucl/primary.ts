@@ -1,7 +1,7 @@
 /**
  * Display-only club identity for UCL players. Never used by chemistry.
  */
-import { clubIdsForCareerProfile, sharedEligibleClubs } from "./chemistry";
+import { clubIdsForCareerProfile } from "./chemistry";
 import { UCL_CLUB_BY_ID, type UclHistoricalPlayer } from "./data";
 import type { Squad } from "../engine";
 import { uclSquadHistorical, uclTeamCrest } from "./adapter";
@@ -23,9 +23,10 @@ export function primaryClubCrest(p: UclHistoricalPlayer | null): string | null {
 }
 
 /**
- * Squad-aware "represented club core" per player (visual only).
- * Highest core count in this XI → most pairwise teammates via that club →
- * historical-card club → clubId lexical order.
+ * Squad-aware "represented club core" per player (visual only, recomputed per pick).
+ * Each player shows the eligible club shared with the most OTHER current XI players.
+ * Ties: larger whole-XI core → historical-card club → clubId order (coherent clusters).
+ * No shared club → historical-card club when eligible, else primary career club.
  */
 export function representedCores(xi: UclHistoricalPlayer[]): Map<string, string> {
   const counts = new Map<string, number>();
@@ -36,19 +37,19 @@ export function representedCores(xi: UclHistoricalPlayer[]): Map<string, string>
   for (const p of xi) {
     const clubs = [...clubIdsForCareerProfile(p.careerProfileId)];
     if (!clubs.length) continue;
-    const best = Math.max(...clubs.map((c) => counts.get(c) ?? 0));
-    let tied = clubs.filter((c) => (counts.get(c) ?? 0) === best);
-    if (tied.length > 1) {
-      const links = (c: string) =>
-        xi.filter((o) => o !== p && sharedEligibleClubs(p, o).includes(c)).length;
-      const top = Math.max(...tied.map(links));
-      tied = tied.filter((c) => links(c) === top);
+    const card = Object.values(UCL_CLUB_BY_ID).find((c) => c.displayName === p.team)?.clubId;
+    const others = (c: string) => (counts.get(c) ?? 0) - 1;
+    const best = Math.max(...clubs.map(others));
+    if (best <= 0) {
+      const primary = UCL_PRIMARY_CLUB[p.careerProfileId];
+      out.set(
+        p.historicalPlayerId,
+        card && clubs.includes(card) ? card : primary && clubs.includes(primary) ? primary : [...clubs].sort()[0],
+      );
+      continue;
     }
-    if (tied.length > 1) {
-      const card = Object.values(UCL_CLUB_BY_ID).find((c) => c.displayName === p.team)?.clubId;
-      if (card && tied.includes(card)) tied = [card];
-    }
-    out.set(p.historicalPlayerId, [...tied].sort()[0]);
+    const tied = clubs.filter((c) => others(c) === best).sort();
+    out.set(p.historicalPlayerId, card && tied.includes(card) ? card : tied[0]);
   }
   return out;
 }

@@ -894,7 +894,7 @@ function DraftRoom({
                   {ucl ? (
                     <span className="flex w-6 shrink-0 justify-center">
                       <Crest
-                        src={primaryClubCrest(uclHistoricalOf(p)) ?? ""}
+                        src={uclTeamCrest(p) ?? ""}
                         alt={p.club}
                         size={22}
                       />
@@ -1085,14 +1085,14 @@ function UclConnectionBadge({
 function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHistoricalPlayer[] }) {
   const hist = uclHistoricalOf(player);
   if (!hist) return null;
-  const ordered = orderedConnections(hist, drafted).filter(
-    (c) => c.connectedPlayerNames.length > 0,
+  const ordered = orderedConnections(hist, drafted).sort(
+    (a, b) => b.connectedPlayerNames.length - a.connectedPlayerNames.length,
   );
   if (!ordered.length) return null;
   return (
     <div className="mt-4">
       <p className="text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
-        Connecting clubs
+        Career clubs
       </p>
       <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto pr-1">
         {ordered.map((c) => {
@@ -1101,7 +1101,7 @@ function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHisto
           return (
             <div
               key={c.clubId}
-              className="flex items-center gap-2 rounded-md border border-border/60 bg-background/40 px-2 py-1.5"
+              className={`flex items-center gap-2 rounded-md border border-border/60 bg-background/40 px-2 py-1.5 ${connected ? "" : "opacity-45"}`}
             >
               <Crest
                 src={club?.crestAsset ?? ""}
@@ -1112,11 +1112,11 @@ function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHisto
               <span className="min-w-0 flex-1 truncate text-[11px] text-foreground/85">
                 {club?.displayName ?? c.clubId}
               </span>
-              {connected && (
-                <span className="ucl-accent shrink-0 text-[9px] uppercase tracking-[0.15em]">
-                  ×{c.connectedPlayerNames.length}
-                </span>
-              )}
+              <span
+                className={`shrink-0 text-[9px] uppercase tracking-[0.15em] ${connected ? "ucl-accent" : "text-muted-foreground"}`}
+              >
+                ×{c.connectedPlayerNames.length}
+              </span>
             </div>
           );
         })}
@@ -1293,7 +1293,7 @@ function VersusEnd({
           </span>
         </div>
         {result.usXg !== undefined && result.themXg !== undefined && (
-          <p className="mt-3 text-[11px] text-gold">
+          <p className="mt-3 text-sm font-semibold tabular-nums tracking-wide text-gold">
             xG {result.usXg.toFixed(2)} – {result.themXg.toFixed(2)}
           </p>
         )}
