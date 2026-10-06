@@ -20,7 +20,6 @@ import {
 } from "@/game/ucl/adapter";
 import { candidateClubConnections } from "@/game/ucl/chemistry";
 import { UCL_CLUB_BY_ID, type UclHistoricalPlayer } from "@/game/ucl/data";
-import { primaryClubCrest } from "@/game/ucl/primary";
 import {
   SLOTS,
   availableSlots,
@@ -893,11 +892,7 @@ function DraftRoom({
                 >
                   {ucl ? (
                     <span className="flex w-6 shrink-0 justify-center">
-                      <Crest
-                        src={uclTeamCrest(p) ?? ""}
-                        alt={p.club}
-                        size={22}
-                      />
+                      <Crest src={uclTeamCrest(p) ?? ""} alt={p.club} size={22} />
                     </span>
                   ) : (
                     <Flag nation={p.nation} />
@@ -1091,9 +1086,7 @@ function UclCareerBlock({ player, drafted }: { player: Player; drafted: UclHisto
   if (!ordered.length) return null;
   return (
     <div className="mt-4">
-      <p className="text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
-        Career clubs
-      </p>
+      <p className="text-[9px] uppercase tracking-[0.3em] text-muted-foreground">Career clubs</p>
       <div className="mt-2 max-h-44 space-y-1.5 overflow-y-auto pr-1">
         {ordered.map((c) => {
           const club = UCL_CLUB_BY_ID[c.clubId];

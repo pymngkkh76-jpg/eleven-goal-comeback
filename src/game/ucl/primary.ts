@@ -44,7 +44,11 @@ export function representedCores(xi: UclHistoricalPlayer[]): Map<string, string>
       const primary = UCL_PRIMARY_CLUB[p.careerProfileId];
       out.set(
         p.historicalPlayerId,
-        card && clubs.includes(card) ? card : primary && clubs.includes(primary) ? primary : [...clubs].sort()[0],
+        card && clubs.includes(card)
+          ? card
+          : primary && clubs.includes(primary)
+            ? primary
+            : [...clubs].sort()[0],
       );
       continue;
     }
