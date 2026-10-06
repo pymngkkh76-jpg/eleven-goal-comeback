@@ -118,8 +118,14 @@ export function simulateVersus(
   const diff = scoreHome - scoreAway;
   const clamp = (v: number) => Math.max(0.25, Math.min(4.6, v));
   const lambdas: Record<Side, number> = {
-    home: clamp(1.45 * Math.exp(diff / 55)),
-    away: clamp(1.45 * Math.exp(-diff / 55)),
+    home: clamp(0.85 * Math.exp(diff / 55)),
+    away: clamp(0.85 * Math.exp(-diff / 55)),
+  };
+  // Low-quality attacking pressure (shots, blocks, saves, misses): richer play,
+  // scaled by rating + chemistry, with a small conversion rate.
+  const pressure: Record<Side, number> = {
+    home: Math.max(1.5, Math.min(12, 5 * Math.exp(diff / 60))),
+    away: Math.max(1.5, Math.min(12, 5 * Math.exp(-diff / 60))),
   };
 
   const squads: Record<Side, Squad> = { home, away };
@@ -198,9 +204,40 @@ export function simulateVersus(
       rnd,
     );
 
+  const scoreGoal = (s: Side, m: number) => {
+    const p = pickScorer(s);
+    if (!p) return;
+    if (s === "home") home_++;
+    else away_++;
+    contributions[p.id].goals++;
+    (goals[s][p.name] ??= []).push(m);
+    const assist = rnd() < 0.6 ? pickAssist(s, p.id) : null;
+    if (assist) contributions[assist.id].assists++;
+    const style = rnd();
+    if (style < 0.08)
+      add(m, "pen-goal", "⚽", s, `${p.name} sends the keeper the wrong way from the spot.`, p.id);
+    else if (style < 0.15)
+      add(m, "free-kick", "🎯", s, `${p.name} curls a free kick over the wall and in!`, p.id);
+    else if (style < 0.24)
+      add(m, "long-range", "💥", s, `${p.name} lets fly from 25 yards — unstoppable!`, p.id);
+    else
+      add(
+        m,
+        "goal",
+        "⚽",
+        s,
+        GOAL_TEXT[Math.floor(rnd() * GOAL_TEXT.length)](p.name) +
+          (assist ? ` Assist: ${assist.name}.` : ""),
+        p.id,
+      );
+  };
+
   const runPeriod = (from: number, to: number) => {
     const span = to - from;
-    const timeline: { m: number; who: Side | "card-home" | "card-away" }[] = [];
+    const timeline: {
+      m: number;
+      who: Side | "card-home" | "card-away" | "shot-home" | "shot-away";
+    }[] = [];
     const minutes = (n: number) =>
       Array.from({ length: n }, () => from + 1 + Math.floor(rnd() * span));
 
@@ -209,6 +246,9 @@ export function simulateVersus(
       const penalty = 1 - (11 - men) * 0.18;
       minutes(poisson(lambdas[s] * (span / 90) * penalty, rnd)).forEach((m) =>
         timeline.push({ m, who: s }),
+      );
+      minutes(poisson(pressure[s] * (span / 90) * penalty, rnd)).forEach((m) =>
+        timeline.push({ m, who: s === "home" ? "shot-home" : "shot-away" }),
       );
       minutes(rnd() < 0.75 ? 1 + Math.floor(rnd() * 2) : 0).forEach((m) =>
         timeline.push({ m, who: s === "home" ? "card-home" : "card-away" }),
@@ -238,38 +278,20 @@ export function simulateVersus(
           add(t.m, "pen-miss", "❌", other(s), `Penalty saved! ${gk.name} guesses right.`, gk.id);
           continue;
         }
-        const p = pickScorer(s);
-        if (!p) continue;
-        if (s === "home") home_++;
-        else away_++;
-        contributions[p.id].goals++;
-        (goals[s][p.name] ??= []).push(t.m);
-        const assist = rnd() < 0.6 ? pickAssist(s, p.id) : null;
-        if (assist) contributions[assist.id].assists++;
-        const style = rnd();
-        if (style < 0.08)
-          add(
-            t.m,
-            "pen-goal",
-            "⚽",
-            s,
-            `${p.name} sends the keeper the wrong way from the spot.`,
-            p.id,
-          );
-        else if (style < 0.15)
-          add(t.m, "free-kick", "🎯", s, `${p.name} curls a free kick over the wall and in!`, p.id);
-        else if (style < 0.24)
-          add(t.m, "long-range", "💥", s, `${p.name} lets fly from 25 yards — unstoppable!`, p.id);
-        else
-          add(
-            t.m,
-            "goal",
-            "⚽",
-            s,
-            GOAL_TEXT[Math.floor(rnd() * GOAL_TEXT.length)](p.name) +
-              (assist ? ` Assist: ${assist.name}.` : ""),
-            p.id,
-          );
+        scoreGoal(s, t.m);
+      } else if (t.who === "shot-home" || t.who === "shot-away") {
+        const s: Side = t.who === "shot-home" ? "home" : "away";
+        const gk = squads[other(s)].GK;
+        const keeper = gk && available[other(s)].has(gk.id) ? gk : null;
+        const conv = keeper ? 0.07 : 0.12;
+        xg[s] += conv;
+        const roll = rnd();
+        if (roll < conv) scoreGoal(s, t.m);
+        else if (keeper && roll < 0.45) {
+          contributions[keeper.id].saves++;
+          add(t.m, "save", "🧤", other(s), `${keeper.name} gathers a low strike.`, keeper.id);
+        } else if (roll < 0.7) add(t.m, "info", "🛡️", s, `Shot blocked on the edge of the box.`);
+        else add(t.m, "info", "↗️", s, `Effort drifts wide of the post.`);
       } else {
         const s: Side = t.who === "card-home" ? "home" : "away";
         const p = pickFouler(s);

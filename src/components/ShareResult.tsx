@@ -2,6 +2,10 @@ import { useCallback, useState } from "react";
 import { renderShareCard } from "@/lib/shareCard";
 import type { MatchResult, Squad } from "@/game/engine";
 
+const SHARE_TITLE = "⚽ THE COMEBACK — CAN YOU BEAT MY XI?";
+const SHARE_TEXT = "I just built my XI. Think you can do better?";
+const SHARE_URL = "https://eleven-goal-comeback.lovable.app/";
+
 export function ShareResult({
   result,
   squad,
