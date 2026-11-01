@@ -78,7 +78,7 @@ export function generateUclDraft(): Team[] {
 }
 
 /**
- * Same strength pipeline as Classic (Rating 70 / Chemistry 30 into 120-200),
+ * Calibrated UCL-only strength (100,000 legal XI samples, seed 0x5eed1234),
  * with Chemistry driven by UCL career overlaps and Rating normalized for the
  * UCL rating band.
  */
@@ -89,7 +89,9 @@ export function uclStrengthOf(squad: Squad): Strength {
   const hist = players.map((p) => UCL_HISTORICAL_BY_ID[p.id]).filter(Boolean);
   const chem = uclChemistry(hist).chemistry;
   const ratingScore = Math.max(0, Math.min(100, ((rating - 80) / 9) * 100));
-  const value = (ratingScore * 0.7 + chem * 0.3) / 100;
+  // Pool standard deviations: rating 11.44, chemistry 11.82;
+  // inverse-SD weights equalize practical contribution, without changing either input.
+  const value = (ratingScore * 0.5081 + chem * 0.4919) / 100;
   return { rating, chem, value: Math.max(0, Math.min(1, value)) };
 }
 

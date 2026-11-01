@@ -19,6 +19,7 @@ import {
   type MultiplayerMode,
 } from "@/game/ucl/adapter";
 import { candidateClubConnections } from "@/game/ucl/chemistry";
+import { traitOf } from "@/game/ucl/traits";
 import { UCL_CLUB_BY_ID, type UclHistoricalPlayer } from "@/game/ucl/data";
 import {
   SLOTS,
@@ -44,6 +45,8 @@ import {
   createRoom,
   fetchPicks,
   fetchRoom,
+  fetchSnapshot,
+  rematch,
   getDeviceId,
   getDisplayName,
   joinRoom,
@@ -113,6 +116,8 @@ function Versus() {
   const [device, setDevice] = useState("");
   const [perm, setPerm] = useState<RivalPlayer | null>(null);
   const [permLoaded, setPermLoaded] = useState(false);
+  const generationRef = useRef(0);
+  generationRef.current = room?.generation ?? 0;
 
   useEffect(() => {
     setDevice(getDeviceId());
@@ -135,9 +140,11 @@ function Versus() {
   }, []);
 
   const refresh = useCallback(async (roomId: string) => {
-    const [r, p] = await Promise.all([fetchRoom(roomId), fetchPicks(roomId)]);
-    if (r) setRoom(r);
-    setPicks(p);
+    const snapshot = await fetchSnapshot(roomId);
+    if (!snapshot || snapshot.room.generation < generationRef.current) return;
+    generationRef.current = snapshot.room.generation;
+    setRoom(snapshot.room);
+    setPicks(snapshot.picks);
   }, []);
 
   useEffect(() => {
@@ -158,6 +165,12 @@ function Versus() {
     if (!room) return;
     if (room.status === "drafting" && (stage === "lobby" || stage === "menu")) setStage("draft");
   }, [room?.status, stage]);
+
+  const priorGeneration = useRef(room?.generation ?? 0);
+  useEffect(() => {
+    if (room && room.generation > priorGeneration.current) setStage("draft");
+    priorGeneration.current = room?.generation ?? 0;
+  }, [room?.generation]);
 
   if (!permLoaded) {
     return (
@@ -263,7 +276,7 @@ function Versus() {
 
   return (
     <DraftRoom
-      key={room.id}
+      key={`${room.id}:${room.generation}`}
       room={room}
       teams={teams}
       picks={picks}
@@ -710,10 +723,10 @@ function DraftRoom({
 
   const send = useCallback(
     async (p: Player, slot: SlotId, forDevice: string, shared = false) => {
-      await submitPick(room.id, round, forDevice, p.id, slot, shared);
+      await submitPick(room.id, round, forDevice, p.id, slot, shared, room.generation);
       onPicked();
     },
-    [room.id, round, onPicked],
+    [room.id, room.generation, round, onPicked],
   );
 
   useEffect(() => {
@@ -744,8 +757,8 @@ function DraftRoom({
     // UCL mode feeds the hidden career-connection chemistry into the same
     // 120-200 strength pipeline instead of nationality chemistry.
     const chems = ucl ? { home: uclStrengthOf(h).chem, away: uclStrengthOf(g).chem } : null;
-    return simulateVersus(h, g, seedFrom(room.id), chems);
-  }, [draftKey, room.id, ucl]);
+    return simulateVersus(h, g, seedFrom(`${room.id}:${room.generation}`), chems);
+  }, [draftKey, room.id, room.generation, ucl]);
   const result = useMemo(() => (versus ? fromPerspective(versus, me) : null), [versus, me]);
 
   // Shared kickoff moment: 10 seconds after the final pick landed, which both
@@ -814,6 +827,8 @@ function DraftRoom({
   if (stage === "end" && result && versus) {
     return (
       <VersusEnd
+        room={room}
+        onRefresh={onPicked}
         result={result}
         mySquad={mySquad}
         oppSquad={oppSquad}
@@ -824,6 +839,7 @@ function DraftRoom({
         chem={myStrength.chem}
         record={{
           roomId: room.id,
+          generation: room.generation,
           hostDevice: room.host_device,
           guestDevice: room.guest_device,
           hostName: room.host_name,
@@ -900,6 +916,7 @@ function DraftRoom({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-foreground">
                       {p.name}
+                      {ucl && traitOf(p)?.emoji}
                     </span>
                     <span className="block text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                       {blocked
@@ -961,7 +978,7 @@ function DraftRoom({
                 <Flag nation={picking.nation} size={28} />
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-lg font-bold">{picking.name}</p>
+                <p className="truncate font-display text-lg font-bold">{picking.name}{ucl && traitOf(picking)?.emoji}</p>
                 <p className="text-[11px] text-muted-foreground">
                   {picking.club} {picking.season}
                 </p>
@@ -969,6 +986,7 @@ function DraftRoom({
               <Rating value={picking.ovr} />
             </div>
             {ucl && <UclCareerBlock player={picking} drafted={myUclDrafted} />}
+            {ucl && traitOf(picking) && <p className="mt-2 text-sm text-gold">{traitOf(picking)?.emoji} {traitOf(picking)?.kind}</p>}
             <div className="mt-5 grid grid-cols-2 gap-2">
               {availableSlots(picking, mySquad, future, myUsed).map((s, i) => (
                 <button
@@ -1033,7 +1051,7 @@ function RevealRow({
         ) : (
           <Flag nation={player.nation} size={22} />
         )}
-        <span className="font-display text-lg font-bold text-foreground">{player.name}</span>
+        <span className="font-display text-lg font-bold text-foreground">{player.name}{ucl && traitOf(player)?.emoji}</span>
         <Rating value={player.ovr} />
       </div>
     </div>
@@ -1206,6 +1224,7 @@ function VersusMatchView({
 
 interface RecordInput {
   roomId: string;
+  generation: number;
   hostDevice: string;
   guestDevice: string | null;
   hostName: string;
@@ -1218,6 +1237,8 @@ interface RecordInput {
 }
 
 function VersusEnd({
+  room,
+  onRefresh,
   result,
   mySquad,
   oppSquad,
@@ -1228,6 +1249,8 @@ function VersusEnd({
   chem,
   record,
 }: {
+  room: Room;
+  onRefresh: () => void;
   result: MatchResult;
   mySquad: Squad;
   oppSquad: Squad;
@@ -1241,10 +1264,26 @@ function VersusEnd({
   // Saved once per room; the database routine ignores repeat submissions, so it
   // is safe for both devices to send it.
   const savedRef = useRef(false);
+  const [recorded, setRecorded] = useState(false);
+  const [rematchBusy, setRematchBusy] = useState(false);
+  const [rematchError, setRematchError] = useState<string | null>(null);
+  const isHost = room.host_device === getDeviceId();
+  const pending = Boolean(room.rematch_request_id && room.rematch_requested_at && Date.now() - new Date(room.rematch_requested_at).getTime() < 30000);
+  const act = async (action: "request" | "accept" | "decline") => {
+    if (rematchBusy) return;
+    setRematchBusy(true);
+    const response = await rematch(room,action);
+    setRematchError(response.error ?? null);
+    setRematchBusy(false);
+    onRefresh();
+  };
   useEffect(() => {
     if (savedRef.current || !record.guestDevice) return;
     savedRef.current = true;
-    void recordMatch({ ...record, guestDevice: record.guestDevice });
+    void recordMatch({ ...record, guestDevice: record.guestDevice }).then(response => {
+      if (!response.error) { setRecorded(true); onRefresh(); }
+      else savedRef.current = false;
+    });
   }, [record]);
 
   const copy = useMemo(() => versusCopy(result), [result]);
@@ -1369,12 +1408,9 @@ function VersusEnd({
           versus={{ you: myName, opponent: oppName }}
           ucl={ucl}
         />
-        <button
-          onClick={() => window.location.assign("/versus")}
-          className="btn-gold w-full rounded-md py-4 font-display text-sm font-bold uppercase"
-        >
-          Rematch
-        </button>
+        {isHost && <Button disabled={rematchBusy || pending || room.rematch_requests >= 3 || (!recorded && room.status !== "completed")} onClick={() => void act("request")} className="btn-gold h-auto w-full py-4 uppercase">{pending ? "Waiting for opponent…" : room.rematch_requests >= 3 ? "Rematch limit reached" : "Rematch"}</Button>}
+        {!isHost && pending && <div className="space-y-3"><p className="text-sm text-gold">Accept Rematch?</p><Button disabled={rematchBusy} onClick={() => void act("accept")} className="btn-gold w-full">Accept Rematch</Button><Button disabled={rematchBusy} variant="ghost" onClick={() => void act("decline")} className="btn-ghost-gold w-full">Not Yet</Button></div>}
+        {rematchError && <p className="text-sm text-destructive">{rematchError}</p>}
         <Link
           to="/rivals"
           className="btn-ghost-gold block rounded-md py-3 text-center text-[11px] font-medium uppercase"
@@ -1383,6 +1419,7 @@ function VersusEnd({
         </Link>
         <Link
           to="/"
+          onClick={() => void rematch(room,"leave")}
           className="btn-ghost-gold block rounded-md py-3 text-center text-[11px] font-medium uppercase"
         >
           Home

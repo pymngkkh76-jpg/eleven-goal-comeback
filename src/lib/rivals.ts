@@ -183,6 +183,7 @@ export function starOf(squad: Squad, contributions: Record<string, Contribution>
 
 export async function recordMatch(input: {
   roomId: string;
+  generation: number;
   hostDevice: string;
   guestDevice: string;
   hostName: string;
@@ -198,6 +199,7 @@ export async function recordMatch(input: {
     res = (await recordMatchServer({
       data: {
         room: input.roomId,
+        generation: input.generation,
         hostDevice: input.hostDevice,
         guestDevice: input.guestDevice,
         hostName: input.hostName,

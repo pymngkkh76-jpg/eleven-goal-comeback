@@ -3488,7 +3488,8 @@ export const UCL_CAREER_PROFILES: UclCareerProfile[] = [
       "metz",
       "red_bull_salzburg",
       "southampton",
-      "liverpool"
+      "liverpool",
+      "bayern_munich"
     ]
   },
   {

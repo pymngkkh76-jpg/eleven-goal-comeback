@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { generateDraft } from "@/game/engine";
+import { generateUclDraft } from "@/game/ucl/adapter";
 
 const deviceId = z.string().uuid();
 const roomId = z.string().uuid();
@@ -87,21 +89,9 @@ export const readRoomServer = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ room: roomId, device: deviceId }).parse(data))
   .handler(async ({ data }) => {
     const client = await admin();
-    const { data: room, error } = await client
-      .from("mp_rooms")
-      .select("*")
-      .eq("id", data.room)
-      .or(`host_device.eq.${data.device},guest_device.eq.${data.device}`)
-      .maybeSingle();
+    const { data: snapshot, error } = await client.rpc("mp_room_snapshot", { _room: data.room, _device: data.device });
     if (error) throw new Error("Unable to read room.");
-    if (!room) return null;
-    const { data: picks, error: picksError } = await client
-      .from("mp_picks")
-      .select("round, device_id, player_id, slot, created_at")
-      .eq("room_id", data.room)
-      .order("round", { ascending: true });
-    if (picksError) throw new Error("Unable to read draft picks.");
-    return { room, picks: picks ?? [] };
+    return snapshot as unknown as { room: Record<string, unknown>; picks: unknown[] } | null;
   });
 
 export const submitPickServer = createServerFn({ method: "POST" })
@@ -110,6 +100,7 @@ export const submitPickServer = createServerFn({ method: "POST" })
       .object({
         room: roomId,
         round: z.number().int().min(0).max(10),
+        generation: z.number().int().min(0),
         device: deviceId,
         playerId: z.string().min(1).max(80),
         slot,
@@ -119,8 +110,9 @@ export const submitPickServer = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const client = await admin();
-    const { data: result, error } = await client.rpc("mp_submit_pick", {
+    const { data: result, error } = await client.rpc("mp_pick_generation", {
       _room: data.room,
+      _generation: data.generation,
       _round: data.round,
       _device: data.device,
       _player_id: data.playerId,
@@ -149,6 +141,7 @@ export const recordMatchServer = createServerFn({ method: "POST" })
       .object({
         room: roomId,
         hostDevice: deviceId,
+        generation: z.number().int().min(0),
         guestDevice: deviceId,
         hostName: displayName,
         guestName: displayName,
@@ -164,8 +157,9 @@ export const recordMatchServer = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const client = await admin();
-    const { data: result, error } = await client.rpc("mp_record_match", {
+    const { data: result, error } = await client.rpc("mp_record_generation", {
       _room: data.room,
+      _generation: data.generation,
       _host_device: data.hostDevice,
       _guest_device: data.guestDevice,
       _host_name: data.hostName,
@@ -179,5 +173,17 @@ export const recordMatchServer = createServerFn({ method: "POST" })
       _guest_star_nation: data.guestStarNation,
     });
     if (error) throw new Error("Unable to record match.");
+    return result;
+  });
+
+export const rematchServer = createServerFn({ method: "POST" })
+  .inputValidator(data => z.object({room: roomId, device: deviceId, generation: z.number().int().min(0), action: z.enum(["request","accept","decline","leave"]), request: z.string().uuid()}).parse(data))
+  .handler(async ({data}) => {
+    const client = await admin();
+    const {data: room} = await client.from("mp_rooms").select("mode,host_device,guest_device").eq("id",data.room).maybeSingle();
+    if (!room || (room.host_device !== data.device && room.guest_device !== data.device)) throw new Error("Not in this room.");
+    const teams = data.action === "accept" ? (room.mode === "ucl" ? generateUclDraft() : generateDraft()).map(t => t.id) : [];
+    const {data: result,error} = await client.rpc("mp_rematch",{_room:data.room,_device:data.device,_generation:data.generation,_action:data.action,_request:data.request,_teams:teams});
+    if(error) throw new Error("Unable to update rematch.");
     return result;
   });

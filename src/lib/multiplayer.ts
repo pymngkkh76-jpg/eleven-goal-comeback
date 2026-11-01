@@ -6,6 +6,7 @@ import {
   readRoomServer,
   startDraftServer,
   submitPickServer,
+  rematchServer,
 } from "@/lib/multiplayer.functions";
 
 export interface Room {
@@ -19,6 +20,10 @@ export interface Room {
   team_ids: string[];
   started_at: string | null;
   mode: "classic" | "ucl";
+  generation: number;
+  rematch_requests: number;
+  rematch_request_id: string | null;
+  rematch_requested_at: string | null;
 }
 
 export interface Pick {
@@ -154,11 +159,12 @@ export async function submitPick(
   /** Set when this player is the only man who can fill a slot the drafter
    * still needs — he may then be shared with the opponent. */
   shared = false,
+  generation = 0,
 ): Promise<{ taken?: boolean; error?: string }> {
   let res: PickResult;
   try {
     res = (await submitPickServer({
-      data: { room: roomId, round, device: deviceId, playerId, slot, shared },
+      data: { room: roomId, round, device: deviceId, playerId, slot, shared, generation },
     })) as PickResult;
   } catch {
     return { error: "That pick did not land." };
@@ -166,6 +172,17 @@ export async function submitPick(
   if (res.status === "taken") return { taken: true, error: res.message };
   if (res.status !== "ok") return { error: res.message ?? "That pick did not land." };
   return {};
+}
+
+export async function fetchSnapshot(roomId: string): Promise<{room: Room; picks: Pick[]} | null> {
+  const snapshot = await readRoomServer({data:{room:roomId,device:getDeviceId()}});
+  return snapshot ? {room:normalize(snapshot.room as unknown as Room),picks:snapshot.picks as Pick[]} : null;
+}
+export async function rematch(room: Room, action: "request" | "accept" | "decline" | "leave", request = room.rematch_request_id ?? crypto.randomUUID()): Promise<{room?:Room;error?:string}> {
+  try {
+    const result = await rematchServer({data:{room:room.id,device:getDeviceId(),generation:room.generation,action,request}}) as unknown as RpcResult;
+    return result.status === "ok" && result.room ? {room:normalize(result.room)} : {error:result.message ?? "Rematch unavailable."};
+  } catch { return {error:"Rematch unavailable."}; }
 }
 
 /** Live room + pick updates. Returns an unsubscribe function. */
