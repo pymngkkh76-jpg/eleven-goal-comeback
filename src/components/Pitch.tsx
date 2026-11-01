@@ -2,6 +2,7 @@ import { SLOTS, type Squad } from "@/game/engine";
 import { Crest } from "@/components/Crest";
 import { Flag } from "@/components/Flag";
 import { representedSquadCrests } from "@/game/ucl/primary";
+import { traitOf } from "@/game/ucl/traits";
 
 export function Pitch({
   squad,
@@ -56,6 +57,7 @@ export function Pitch({
             {p && (
               <div className="mt-1 truncate text-[9px] leading-tight text-foreground/85 sm:text-[10px]">
                 {p.name.split(" ").slice(-1)[0]}
+                {ucl && traitOf(p)?.emoji}
               </div>
             )}
             {p && badges?.[p.id] && (
