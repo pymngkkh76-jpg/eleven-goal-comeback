@@ -121,6 +121,7 @@ export type Database = {
       mp_matches: {
         Row: {
           created_at: string
+          generation: number
           guest_name: string
           guest_player: string
           guest_score: number
@@ -135,6 +136,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          generation?: number
           guest_name: string
           guest_player: string
           guest_score: number
@@ -149,6 +151,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          generation?: number
           guest_name?: string
           guest_player?: string
           guest_score?: number
@@ -313,12 +316,18 @@ export type Database = {
         Row: {
           code: string
           created_at: string
+          generation: number
           guest_device: string | null
           guest_name: string | null
+          guest_seen_at: string | null
           host_device: string
           host_name: string
+          host_seen_at: string | null
           id: string
           mode: string
+          rematch_request_id: string | null
+          rematch_requested_at: string | null
+          rematch_requests: number
           started_at: string | null
           status: string
           team_ids: Json
@@ -327,12 +336,18 @@ export type Database = {
         Insert: {
           code: string
           created_at?: string
+          generation?: number
           guest_device?: string | null
           guest_name?: string | null
+          guest_seen_at?: string | null
           host_device: string
           host_name: string
+          host_seen_at?: string | null
           id?: string
           mode?: string
+          rematch_request_id?: string | null
+          rematch_requested_at?: string | null
+          rematch_requests?: number
           started_at?: string | null
           status?: string
           team_ids?: Json
@@ -341,12 +356,18 @@ export type Database = {
         Update: {
           code?: string
           created_at?: string
+          generation?: number
           guest_device?: string | null
           guest_name?: string | null
+          guest_seen_at?: string | null
           host_device?: string
           host_name?: string
+          host_seen_at?: string | null
           id?: string
           mode?: string
+          rematch_request_id?: string | null
+          rematch_requested_at?: string | null
+          rematch_requests?: number
           started_at?: string | null
           status?: string
           team_ids?: Json
@@ -371,6 +392,36 @@ export type Database = {
         Args: { _code: string; _device: string; _name: string }
         Returns: Json
       }
+      mp_pick_generation: {
+        Args: {
+          _device: string
+          _generation: number
+          _player_id: string
+          _room: string
+          _round: number
+          _shared: boolean
+          _slot: string
+        }
+        Returns: Json
+      }
+      mp_record_generation: {
+        Args: {
+          _generation?: number
+          _guest_device: string
+          _guest_name: string
+          _guest_score: number
+          _guest_star_name?: string
+          _guest_star_nation?: string
+          _host_device: string
+          _host_name: string
+          _host_score: number
+          _host_star_name?: string
+          _host_star_nation?: string
+          _room: string
+          _winner: string
+        }
+        Returns: Json
+      }
       mp_record_match: {
         Args: {
           _guest_device: string
@@ -390,6 +441,21 @@ export type Database = {
       }
       mp_register_player: {
         Args: { _device: string; _name: string }
+        Returns: Json
+      }
+      mp_rematch: {
+        Args: {
+          _action: string
+          _device: string
+          _generation: number
+          _request: string
+          _room: string
+          _teams?: Json
+        }
+        Returns: Json
+      }
+      mp_room_snapshot: {
+        Args: { _device: string; _room: string }
         Returns: Json
       }
       mp_start_draft: {
