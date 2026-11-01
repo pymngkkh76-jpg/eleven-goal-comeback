@@ -10,6 +10,8 @@ import {
   type SlotId,
   type Squad,
 } from "./engine";
+import { uclStrengthOf } from "./ucl/adapter";
+import { opportunityMultiplier, traitConversion } from "./ucl/traits";
 
 export const PLAYER_BY_ID: Record<string, Player> = Object.fromEntries(
   TEAMS.flatMap((t) => t.players).map((p) => [p.id, p]),
@@ -113,8 +115,8 @@ export function simulateVersus(
   chemOverride?: { home: number; away: number } | null,
 ): VersusResult {
   const rnd = mulberry32(seed);
-  const scoreHome = chemOverride ? teamScoreWithChem(home, chemOverride.home) : teamScore(home);
-  const scoreAway = chemOverride ? teamScoreWithChem(away, chemOverride.away) : teamScore(away);
+  const scoreHome = chemOverride ? 120 + 80 * uclStrengthOf(home).value : teamScore(home);
+  const scoreAway = chemOverride ? 120 + 80 * uclStrengthOf(away).value : teamScore(away);
   const diff = scoreHome - scoreAway;
   const clamp = (v: number) => Math.max(0.25, Math.min(4.6, v));
   const lambdas: Record<Side, number> = {
@@ -204,8 +206,8 @@ export function simulateVersus(
       rnd,
     );
 
-  const scoreGoal = (s: Side, m: number) => {
-    const p = pickScorer(s);
+  const scoreGoal = (s: Side, m: number, selected?: Player | null) => {
+    const p = selected === undefined ? pickScorer(s) : selected;
     if (!p) return;
     if (s === "home") home_++;
     else away_++;
@@ -244,10 +246,11 @@ export function simulateVersus(
     (["home", "away"] as Side[]).forEach((s) => {
       const men = 11 - (Object.keys(squads[s]).length - available[s].size);
       const penalty = 1 - (11 - men) * 0.18;
-      minutes(poisson(lambdas[s] * (span / 90) * penalty, rnd)).forEach((m) =>
+      const traits = chemOverride ? opportunityMultiplier(squads[s], squads[other(s)], available[s], available[other(s)]) : 1;
+      minutes(poisson(lambdas[s] * (span / 90) * penalty * traits, rnd)).forEach((m) =>
         timeline.push({ m, who: s }),
       );
-      minutes(poisson(pressure[s] * (span / 90) * penalty, rnd)).forEach((m) =>
+      minutes(poisson(pressure[s] * (span / 90) * penalty * traits, rnd)).forEach((m) =>
         timeline.push({ m, who: s === "home" ? "shot-home" : "shot-away" }),
       );
       minutes(rnd() < 0.75 ? 1 + Math.floor(rnd() * 2) : 0).forEach((m) =>
@@ -260,6 +263,19 @@ export function simulateVersus(
       if (t.who === "home" || t.who === "away") {
         const s = t.who;
         const gk = squads[other(s)].GK;
+        if (chemOverride) {
+          const keeper = gk && available[other(s)].has(gk.id) ? gk : null;
+          const shooter = pickScorer(s);
+          const base = keeper ? 0.69 : 0.73;
+          xg[s] += base;
+          const roll = rnd();
+          if (roll < traitConversion(base, shooter, keeper)) scoreGoal(s, t.m, shooter);
+          else if (keeper) {
+            contributions[keeper.id].saves++;
+            add(t.m, "save", "🧤", other(s), `${keeper.name} keeps it out.`, keeper.id);
+          } else add(t.m, "post", "🪵", s, "Off the post — inches away.");
+          continue;
+        }
         // Observe each generated opportunity without consuming any random draws.
         // With an available keeper, rolls below .31 fail; without one, below .27 fail.
         xg[s] += gk && available[other(s)].has(gk.id) ? 0.69 : 0.73;
@@ -285,8 +301,9 @@ export function simulateVersus(
         const keeper = gk && available[other(s)].has(gk.id) ? gk : null;
         const conv = keeper ? 0.07 : 0.12;
         xg[s] += conv;
+        const shooter = chemOverride ? pickScorer(s) : undefined;
         const roll = rnd();
-        if (roll < conv) scoreGoal(s, t.m);
+        if (roll < (chemOverride ? traitConversion(conv, shooter ?? null, keeper) : conv)) scoreGoal(s, t.m, shooter);
         else if (keeper && roll < 0.45) {
           contributions[keeper.id].saves++;
           add(t.m, "save", "🧤", other(s), `${keeper.name} gathers a low strike.`, keeper.id);
