@@ -1,5 +1,7 @@
 # Roadmap
 
+8. [in progress] Calibrated UCL balance, canonical traits, Mané Bayern career link, atomic generation-aware rematches, focused regressions and seeded validation. No publishing.
+
 7. [done] Bundled surgical update: UCL share crests, opportunity xG, room-screen Hall link, represented-core draft pitches and candidate connection presentation; 600 seeded pre/post simulations identical, ten regression tests passing, automatic build successful.
 
 1. [done] Hall of Rivals button beneath Home on the Temporary Game Name screen (Play vs Friend).
