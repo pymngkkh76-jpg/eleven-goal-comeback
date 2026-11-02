@@ -75,7 +75,7 @@ export function generateRoomCode(): string {
   } else {
     for (let i = 0; i < 6; i += 1) bytes[i] = Math.floor(Math.random() * 256);
   }
-  for (let i = 0; i < 6; i += 1) out += CODE_ALPHABET[bytes[i]! % CODE_ALPHABET.length];
+  for (let i = 0; i < 6; i += 1) out += CODE_ALPHABET[(bytes[i] ?? 0) % CODE_ALPHABET.length];
   return out;
 }
 
@@ -174,15 +174,27 @@ export async function submitPick(
   return {};
 }
 
-export async function fetchSnapshot(roomId: string): Promise<{room: Room; picks: Pick[]} | null> {
-  const snapshot = await readRoomServer({data:{room:roomId,device:getDeviceId()}});
-  return snapshot ? {room:normalize(snapshot.room as unknown as Room),picks:snapshot.picks as Pick[]} : null;
+export async function fetchSnapshot(roomId: string): Promise<{ room: Room; picks: Pick[] } | null> {
+  const snapshot = await readRoomServer({ data: { room: roomId, device: getDeviceId() } });
+  return snapshot
+    ? { room: normalize(snapshot.room as unknown as Room), picks: snapshot.picks as Pick[] }
+    : null;
 }
-export async function rematch(room: Room, action: "request" | "accept" | "decline" | "leave", request = room.rematch_request_id ?? crypto.randomUUID()): Promise<{room?:Room;error?:string}> {
+export async function rematch(
+  room: Room,
+  action: "request" | "accept" | "decline" | "leave",
+  request = room.rematch_request_id ?? crypto.randomUUID(),
+): Promise<{ room?: Room; error?: string }> {
   try {
-    const result = await rematchServer({data:{room:room.id,device:getDeviceId(),generation:room.generation,action,request}}) as unknown as RpcResult;
-    return result.status === "ok" && result.room ? {room:normalize(result.room)} : {error:result.message ?? "Rematch unavailable."};
-  } catch { return {error:"Rematch unavailable."}; }
+    const result = (await rematchServer({
+      data: { room: room.id, device: getDeviceId(), generation: room.generation, action, request },
+    })) as unknown as RpcResult;
+    return result.status === "ok" && result.room
+      ? { room: normalize(result.room) }
+      : { error: result.message ?? "Rematch unavailable." };
+  } catch {
+    return { error: "Rematch unavailable." };
+  }
 }
 
 /** Live room + pick updates. Returns an unsubscribe function. */

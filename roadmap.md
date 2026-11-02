@@ -1,6 +1,6 @@
 # Roadmap
 
-8. [in progress] Calibrated UCL balance, canonical traits, Mané Bayern career link, atomic generation-aware rematches, focused regressions and seeded validation. No publishing.
+8. [in progress] Repair existing typed multiplayer boundary, verify atomic rematch schema/runtime and departure/retry guards, add canonical trait and Classic regressions, run full tests and seeded UCL simulations. No publishing.
 
 7. [done] Bundled surgical update: UCL share crests, opportunity xG, room-screen Hall link, represented-core draft pitches and candidate connection presentation; 600 seeded pre/post simulations identical, ten regression tests passing, automatic build successful.
 

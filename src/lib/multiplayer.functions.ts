@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateDraft } from "@/game/engine";
 import { generateUclDraft } from "@/game/ucl/adapter";
+import type { Tables } from "@/integrations/supabase/types";
 
 const deviceId = z.string().uuid();
 const roomId = z.string().uuid();
@@ -89,9 +90,12 @@ export const readRoomServer = createServerFn({ method: "POST" })
   .inputValidator((data) => z.object({ room: roomId, device: deviceId }).parse(data))
   .handler(async ({ data }) => {
     const client = await admin();
-    const { data: snapshot, error } = await client.rpc("mp_room_snapshot", { _room: data.room, _device: data.device });
+    const { data: snapshot, error } = await client.rpc("mp_room_snapshot", {
+      _room: data.room,
+      _device: data.device,
+    });
     if (error) throw new Error("Unable to read room.");
-    return snapshot as unknown as { room: Record<string, unknown>; picks: unknown[] } | null;
+    return snapshot as { room: Tables<"mp_rooms">; picks: Tables<"mp_picks">[] } | null;
   });
 
 export const submitPickServer = createServerFn({ method: "POST" })
@@ -177,13 +181,38 @@ export const recordMatchServer = createServerFn({ method: "POST" })
   });
 
 export const rematchServer = createServerFn({ method: "POST" })
-  .inputValidator(data => z.object({room: roomId, device: deviceId, generation: z.number().int().min(0), action: z.enum(["request","accept","decline","leave"]), request: z.string().uuid()}).parse(data))
-  .handler(async ({data}) => {
+  .inputValidator((data) =>
+    z
+      .object({
+        room: roomId,
+        device: deviceId,
+        generation: z.number().int().min(0),
+        action: z.enum(["request", "accept", "decline", "leave"]),
+        request: z.string().uuid(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => {
     const client = await admin();
-    const {data: room} = await client.from("mp_rooms").select("mode,host_device,guest_device").eq("id",data.room).maybeSingle();
-    if (!room || (room.host_device !== data.device && room.guest_device !== data.device)) throw new Error("Not in this room.");
-    const teams = data.action === "accept" ? (room.mode === "ucl" ? generateUclDraft() : generateDraft()).map(t => t.id) : [];
-    const {data: result,error} = await client.rpc("mp_rematch",{_room:data.room,_device:data.device,_generation:data.generation,_action:data.action,_request:data.request,_teams:teams});
-    if(error) throw new Error("Unable to update rematch.");
+    const { data: room } = await client
+      .from("mp_rooms")
+      .select("mode,host_device,guest_device")
+      .eq("id", data.room)
+      .maybeSingle();
+    if (!room || (room.host_device !== data.device && room.guest_device !== data.device))
+      throw new Error("Not in this room.");
+    const teams =
+      data.action === "accept"
+        ? (room.mode === "ucl" ? generateUclDraft() : generateDraft()).map((t) => t.id)
+        : [];
+    const { data: result, error } = await client.rpc("mp_rematch", {
+      _room: data.room,
+      _device: data.device,
+      _generation: data.generation,
+      _action: data.action,
+      _request: data.request,
+      _teams: teams,
+    });
+    if (error) throw new Error("Unable to update rematch.");
     return result;
   });
