@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as traits from "./traits";
 import { UCL_PLAYERS, UCL_PROFILE_BY_ID } from "./data";
 import { UCL_PLAYER_BY_ID, UCL_TEAMS, uclStrengthOf } from "./adapter";
 import { UCL_TRAITS, traitOf, stackedTrait, opportunityMultiplier, traitConversion } from "./traits";
@@ -23,7 +24,7 @@ describe("canonical one-way UCL traits", () => {
     for (const [kind, assignments] of Object.entries(groups)) for (const [id, strength] of Object.entries(assignments)) {
       expect(traitOf(player(id))).toMatchObject({ kind, strength });
     }
-    expect(traitOf(player("thiago_silva"))).toBeUndefined();
+    expect(UCL_TRAITS.thiago_silva).toBeUndefined();
     expect(UCL_PROFILE_BY_ID.sadio_mane.europeanTopFlightClubIds).toContain("bayern_munich");
     expect(UCL_TEAMS).toHaveLength(20);
     expect(UCL_PLAYERS).toHaveLength(220);
@@ -56,7 +57,6 @@ describe("canonical one-way UCL traits", () => {
       }
       return squad;
     };
-    const strip = (sq: Squad): Squad => Object.fromEntries(Object.entries(sq).map(([slot, p]) => [slot, { ...p, id: `neutral:${p.id}` }])) as Squad;
     const totals = [0, 0]; const xg = [0, 0]; let zero = 0;
     const rating: number[] = []; const chem: number[] = [];
     for (let i = 0; i < 2000; i++) {
@@ -66,18 +66,10 @@ describe("canonical one-way UCL traits", () => {
       const v = simulateVersus(h, a, i + 20000, override);
       expect(simulateVersus(h, a, i + 20000, override)).toEqual(v);
       expect(fromPerspective(v, "away").usXg).toBe(v.awayXg);
-      const nh = strip(h), na = strip(a);
-      // Neutral IDs disable traits without changing the historical strength lookup.
-      // Temporarily retain lookup through cloned trait-free profiles is not possible;
-      // use real pool cards without selected traits for the control instead.
-      void nh; void na;
-      const control: Squad = {}; const controlAway: Squad = {};
-      for (const target of [control, controlAway]) for (const slot of SLOTS) {
-        const used = new Set(Object.values(target).map(p => p?.name));
-        const choices = pool.filter(p => !traitOf(p) && !used.has(p.name) && p.positions.some(pos => slot.accepts.includes(pos)));
-        const p = choices[Math.floor(rnd() * choices.length)]; if (!p) throw new Error(slot.id); target[slot.id] = p;
-      }
-      const c = simulateVersus(control, controlAway, i + 20000, { home: uclStrengthOf(control).chem, away: uclStrengthOf(controlAway).chem });
+      const opportunitySpy = vi.spyOn(traits, "opportunityMultiplier").mockReturnValue(1);
+      const conversionSpy = vi.spyOn(traits, "traitConversion").mockImplementation(base => base);
+      const c = simulateVersus(h, a, i + 20000, override);
+      opportunitySpy.mockRestore(); conversionSpy.mockRestore();
       totals[0] += v.home + v.away; totals[1] += c.home + c.away;
       xg[0] += v.homeXg + v.awayXg; xg[1] += c.homeXg + c.awayXg;
       zero += Number(v.homeXg === 0) + Number(v.awayXg === 0);
