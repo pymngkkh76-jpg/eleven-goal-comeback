@@ -30,8 +30,8 @@ export function stackedTrait(squad: Squad, kind: "Passer" | "Defender", availabl
     .reduce((sum, value, i) => sum + value * 0.5 ** i, 0);
 }
 export function opportunityMultiplier(own: Squad, opponent: Squad, ownAvailable?: Set<string>, oppAvailable?: Set<string>): number {
-  return (1 + 0.16 * stackedTrait(own, "Passer", ownAvailable)) *
-    (1 - 0.22 * stackedTrait(opponent, "Defender", oppAvailable));
+  return (1 + Math.min(0.16, 0.16 * stackedTrait(own, "Passer", ownAvailable))) *
+    (1 - Math.min(0.22, 0.22 * stackedTrait(opponent, "Defender", oppAvailable)));
 }
 export function traitConversion(base: number, shooter: Player | null, keeper: Player | null): number {
   const finishing = shooter ? traitOf(shooter) : undefined;

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { generateDraft } from "@/game/engine";
 import { generateUclDraft } from "@/game/ucl/adapter";
+import type { Tables } from "@/integrations/supabase/types";
 
 const deviceId = z.string().uuid();
 const roomId = z.string().uuid();
@@ -91,7 +92,7 @@ export const readRoomServer = createServerFn({ method: "POST" })
     const client = await admin();
     const { data: snapshot, error } = await client.rpc("mp_room_snapshot", { _room: data.room, _device: data.device });
     if (error) throw new Error("Unable to read room.");
-    return snapshot as unknown as { room: Record<string, unknown>; picks: unknown[] } | null;
+    return snapshot as { room: Tables<"mp_rooms">; picks: Tables<"mp_picks">[] } | null;
   });
 
 export const submitPickServer = createServerFn({ method: "POST" })
