@@ -118,6 +118,8 @@ function Versus() {
   const [permLoaded, setPermLoaded] = useState(false);
   const generationRef = useRef(0);
   generationRef.current = room?.generation ?? 0;
+  const activeRoomRef = useRef(room?.id);
+  activeRoomRef.current = room?.id;
 
   useEffect(() => {
     setDevice(getDeviceId());
@@ -141,7 +143,7 @@ function Versus() {
 
   const refresh = useCallback(async (roomId: string) => {
     const snapshot = await fetchSnapshot(roomId);
-    if (!snapshot || snapshot.room.generation < generationRef.current) return;
+    if (!snapshot || (activeRoomRef.current && activeRoomRef.current !== roomId) || snapshot.room.generation < generationRef.current) return;
     generationRef.current = snapshot.room.generation;
     setRoom(snapshot.room);
     setPicks(snapshot.picks);
@@ -154,7 +156,7 @@ function Versus() {
       (r) => setRoom(r),
       () => void refresh(room.id),
     );
-    const poll = setInterval(() => void refresh(room.id), 4000);
+    const poll = setInterval(() => void refresh(room.id).catch(() => undefined), 4000);
     return () => {
       unsub();
       clearInterval(poll);
@@ -163,6 +165,7 @@ function Versus() {
 
   useEffect(() => {
     if (!room) return;
+    if (room.status === "closed") { setError("This room has closed."); setRoom(null); setPicks([]); setStage("menu"); return; }
     if (room.status === "drafting" && (stage === "lobby" || stage === "menu")) setStage("draft");
   }, [room?.status, stage]);
 
@@ -256,6 +259,7 @@ function Versus() {
           setStage("draft");
         }}
         onLeave={() => {
+          void rematch(room, "leave");
           setRoom(null);
           setStage("menu");
         }}
@@ -1267,24 +1271,32 @@ function VersusEnd({
   const [recorded, setRecorded] = useState(false);
   const [rematchBusy, setRematchBusy] = useState(false);
   const [rematchError, setRematchError] = useState<string | null>(null);
+  const rematchLock = useRef(false);
   const isHost = room.host_device === getDeviceId();
   const pending = Boolean(room.rematch_request_id && room.rematch_requested_at && Date.now() - new Date(room.rematch_requested_at).getTime() < 30000);
   const act = async (action: "request" | "accept" | "decline") => {
-    if (rematchBusy) return;
+    if (rematchLock.current) return;
+    rematchLock.current = true;
     setRematchBusy(true);
     const response = await rematch(room,action);
     setRematchError(response.error ?? null);
     setRematchBusy(false);
+    rematchLock.current = false;
     onRefresh();
   };
   useEffect(() => {
-    if (savedRef.current || !record.guestDevice) return;
-    savedRef.current = true;
-    void recordMatch({ ...record, guestDevice: record.guestDevice }).then(response => {
-      if (!response.error) { setRecorded(true); onRefresh(); }
+    let cancelled = false;
+    const save = async () => {
+      if (savedRef.current || !record.guestDevice || cancelled) return;
+      savedRef.current = true;
+      const response = await recordMatch({ ...record, guestDevice: record.guestDevice });
+      if (!response.error) { if (!cancelled) { setRecorded(true); onRefresh(); } }
       else savedRef.current = false;
-    });
-  }, [record]);
+    };
+    void save();
+    const retry = setInterval(() => void save(), 4000);
+    return () => { cancelled = true; clearInterval(retry); };
+  }, [record, onRefresh]);
 
   const copy = useMemo(() => versusCopy(result), [result]);
   const badges = useMemo(() => {
@@ -1413,13 +1425,14 @@ function VersusEnd({
         {rematchError && <p className="text-sm text-destructive">{rematchError}</p>}
         <Link
           to="/rivals"
+          onClick={async (event) => { event.preventDefault(); await rematch(room, "leave"); window.location.assign("/rivals"); }}
           className="btn-ghost-gold block rounded-md py-3 text-center text-[11px] font-medium uppercase"
         >
           Hall of Rivals
         </Link>
         <Link
           to="/"
-          onClick={() => void rematch(room,"leave")}
+          onClick={async (event) => { event.preventDefault(); await rematch(room, "leave"); window.location.assign("/"); }}
           className="btn-ghost-gold block rounded-md py-3 text-center text-[11px] font-medium uppercase"
         >
           Home

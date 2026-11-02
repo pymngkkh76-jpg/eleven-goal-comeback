@@ -75,7 +75,7 @@ export function generateRoomCode(): string {
   } else {
     for (let i = 0; i < 6; i += 1) bytes[i] = Math.floor(Math.random() * 256);
   }
-  for (let i = 0; i < 6; i += 1) out += CODE_ALPHABET[bytes[i]! % CODE_ALPHABET.length];
+  for (let i = 0; i < 6; i += 1) out += CODE_ALPHABET[(bytes[i] ?? 0) % CODE_ALPHABET.length];
   return out;
 }
 
