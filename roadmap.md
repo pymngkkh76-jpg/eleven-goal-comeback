@@ -1,6 +1,8 @@
 # Roadmap
 
-8. [in progress] Repair existing typed multiplayer boundary, verify atomic rematch schema/runtime and departure/retry guards, add canonical trait and Classic regressions, run full tests and seeded UCL simulations. No publishing.
+9. [done] Selected UCL-only 1.40× after two 180,000-match paired benchmark runs; 23 tests pass, 2,000 Classic outputs unchanged, 2,000 baseline UCL outputs unchanged, automatic build OK. Report: docs/ucl-scoring-calibration.md. Production runtime and two-player browser persistence/rematch not exercised; no publishing.
+
+8. [verification deferred] Prior trait/rematch repair and database checks completed; full two-player browser rematch and production runtime remain unverified. Outside the current scoring-only calibration; no publishing.
 
 7. [done] Bundled surgical update: UCL share crests, opportunity xG, room-screen Hall link, represented-core draft pitches and candidate connection presentation; 600 seeded pre/post simulations identical, ten regression tests passing, automatic build successful.
 
