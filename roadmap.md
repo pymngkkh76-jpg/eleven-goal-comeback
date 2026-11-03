@@ -1,5 +1,7 @@
 # Roadmap
 
+9. [in progress] Benchmark baseline and UCL-only chance creation at 1.20/1.30/1.35/1.40/1.45 using paired legal drafts (20,000+ matches each); select measured setting, protect Classic/traits/xG, run complete tests and check automatic build. No publishing.
+
 8. [in progress] Repair existing typed multiplayer boundary, verify atomic rematch schema/runtime and departure/retry guards, add canonical trait and Classic regressions, run full tests and seeded UCL simulations. No publishing.
 
 7. [done] Bundled surgical update: UCL share crests, opportunity xG, room-screen Hall link, represented-core draft pitches and candidate connection presentation; 600 seeded pre/post simulations identical, ten regression tests passing, automatic build successful.
