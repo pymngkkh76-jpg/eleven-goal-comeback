@@ -12,6 +12,7 @@ import {
 } from "./engine";
 import { uclStrengthOf } from "./ucl/adapter";
 import { opportunityMultiplier, traitConversion } from "./ucl/traits";
+import { UCL_OPPORTUNITY_MULTIPLIER } from "./ucl/calibration";
 
 export const PLAYER_BY_ID: Record<string, Player> = Object.fromEntries(
   TEAMS.flatMap((t) => t.players).map((p) => [p.id, p]),
@@ -42,6 +43,22 @@ function mulberry32(seed: number) {
 }
 
 export type Side = "home" | "away";
+
+/** Optional read-only diagnostics: opportunity xG is observed before conversion. */
+export interface OpportunityObservation {
+  minute: number;
+  side: Side;
+  bigChance: boolean;
+  xg: number;
+  conversion: number;
+  goal: boolean;
+  saved: boolean;
+}
+
+export interface SimulationDiagnostics {
+  uclOpportunityMultiplier?: number;
+  onOpportunity?: (opportunity: OpportunityObservation) => void;
+}
 
 export interface VersusEvent {
   minute: number;
@@ -113,11 +130,15 @@ export function simulateVersus(
   away: Squad,
   seed: number,
   chemOverride?: { home: number; away: number } | null,
+  diagnostics?: SimulationDiagnostics,
 ): VersusResult {
   const rnd = mulberry32(seed);
   const scoreHome = chemOverride ? 120 + 80 * uclStrengthOf(home).value : teamScore(home);
   const scoreAway = chemOverride ? 120 + 80 * uclStrengthOf(away).value : teamScore(away);
   const diff = scoreHome - scoreAway;
+  const chanceCreation = chemOverride
+    ? (diagnostics?.uclOpportunityMultiplier ?? UCL_OPPORTUNITY_MULTIPLIER)
+    : 1;
   const clamp = (v: number) => Math.max(0.25, Math.min(4.6, v));
   const lambdas: Record<Side, number> = {
     home: clamp(0.85 * Math.exp(diff / 55)),
@@ -247,10 +268,10 @@ export function simulateVersus(
       const men = 11 - (Object.keys(squads[s]).length - available[s].size);
       const penalty = 1 - (11 - men) * 0.18;
       const traits = chemOverride ? opportunityMultiplier(squads[s], squads[other(s)], available[s], available[other(s)]) : 1;
-      minutes(poisson(lambdas[s] * (span / 90) * penalty * traits, rnd)).forEach((m) =>
+      minutes(poisson(lambdas[s] * (span / 90) * penalty * traits * chanceCreation, rnd)).forEach((m) =>
         timeline.push({ m, who: s }),
       );
-      minutes(poisson(pressure[s] * (span / 90) * penalty * traits, rnd)).forEach((m) =>
+      minutes(poisson(pressure[s] * (span / 90) * penalty * traits * chanceCreation, rnd)).forEach((m) =>
         timeline.push({ m, who: s === "home" ? "shot-home" : "shot-away" }),
       );
       minutes(rnd() < 0.75 ? 1 + Math.floor(rnd() * 2) : 0).forEach((m) =>
@@ -269,7 +290,9 @@ export function simulateVersus(
           const base = keeper ? 0.69 : 0.73;
           xg[s] += base;
           const roll = rnd();
-          if (roll < traitConversion(base, shooter, keeper)) scoreGoal(s, t.m, shooter);
+          const conversion = traitConversion(base, shooter, keeper);
+          diagnostics?.onOpportunity?.({ minute: t.m, side: s, bigChance: true, xg: base, conversion, goal: roll < conversion && Boolean(shooter), saved: roll >= conversion && Boolean(keeper) });
+          if (roll < conversion) scoreGoal(s, t.m, shooter);
           else if (keeper) {
             contributions[keeper.id].saves++;
             add(t.m, "save", "🧤", other(s), `${keeper.name} keeps it out.`, keeper.id);
@@ -280,6 +303,7 @@ export function simulateVersus(
         // With an available keeper, rolls below .31 fail; without one, below .27 fail.
         xg[s] += gk && available[other(s)].has(gk.id) ? 0.69 : 0.73;
         const roll = rnd();
+        diagnostics?.onOpportunity?.({ minute: t.m, side: s, bigChance: true, xg: gk && available[other(s)].has(gk.id) ? 0.69 : 0.73, conversion: gk && available[other(s)].has(gk.id) ? 0.69 : 0.73, goal: roll >= (gk && available[other(s)].has(gk.id) ? 0.31 : 0.27), saved: Boolean(gk && available[other(s)].has(gk.id)) && (roll < 0.2 || (roll >= 0.27 && roll < 0.31)) });
         if (roll < 0.2 && gk && available[other(s)].has(gk.id)) {
           contributions[gk.id].saves++;
           add(t.m, "save", "🧤", other(s), `Incredible save! ${gk.name} claws it away.`, gk.id);
@@ -303,7 +327,9 @@ export function simulateVersus(
         xg[s] += conv;
         const shooter = chemOverride ? pickScorer(s) : undefined;
         const roll = rnd();
-        if (roll < (chemOverride ? traitConversion(conv, shooter ?? null, keeper) : conv)) scoreGoal(s, t.m, shooter);
+        const conversion = chemOverride ? traitConversion(conv, shooter ?? null, keeper) : conv;
+        diagnostics?.onOpportunity?.({ minute: t.m, side: s, bigChance: false, xg: conv, conversion, goal: roll < conversion && (chemOverride ? Boolean(shooter) : outfield(squads[s]).some(([, p]) => available[s].has(p.id))), saved: Boolean(keeper) && roll >= conversion && roll < 0.45 });
+        if (roll < conversion) scoreGoal(s, t.m, shooter);
         else if (keeper && roll < 0.45) {
           contributions[keeper.id].saves++;
           add(t.m, "save", "🧤", other(s), `${keeper.name} gathers a low strike.`, keeper.id);
