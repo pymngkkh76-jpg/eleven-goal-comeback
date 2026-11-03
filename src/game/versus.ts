@@ -267,12 +267,14 @@ export function simulateVersus(
     (["home", "away"] as Side[]).forEach((s) => {
       const men = 11 - (Object.keys(squads[s]).length - available[s].size);
       const penalty = 1 - (11 - men) * 0.18;
-      const traits = chemOverride ? opportunityMultiplier(squads[s], squads[other(s)], available[s], available[other(s)]) : 1;
-      minutes(poisson(lambdas[s] * (span / 90) * penalty * traits * chanceCreation, rnd)).forEach((m) =>
-        timeline.push({ m, who: s }),
+      const traits = chemOverride
+        ? opportunityMultiplier(squads[s], squads[other(s)], available[s], available[other(s)])
+        : 1;
+      minutes(poisson(lambdas[s] * (span / 90) * penalty * traits * chanceCreation, rnd)).forEach(
+        (m) => timeline.push({ m, who: s }),
       );
-      minutes(poisson(pressure[s] * (span / 90) * penalty * traits * chanceCreation, rnd)).forEach((m) =>
-        timeline.push({ m, who: s === "home" ? "shot-home" : "shot-away" }),
+      minutes(poisson(pressure[s] * (span / 90) * penalty * traits * chanceCreation, rnd)).forEach(
+        (m) => timeline.push({ m, who: s === "home" ? "shot-home" : "shot-away" }),
       );
       minutes(rnd() < 0.75 ? 1 + Math.floor(rnd() * 2) : 0).forEach((m) =>
         timeline.push({ m, who: s === "home" ? "card-home" : "card-away" }),
@@ -291,7 +293,15 @@ export function simulateVersus(
           xg[s] += base;
           const roll = rnd();
           const conversion = traitConversion(base, shooter, keeper);
-          diagnostics?.onOpportunity?.({ minute: t.m, side: s, bigChance: true, xg: base, conversion, goal: roll < conversion && Boolean(shooter), saved: roll >= conversion && Boolean(keeper) });
+          diagnostics?.onOpportunity?.({
+            minute: t.m,
+            side: s,
+            bigChance: true,
+            xg: base,
+            conversion,
+            goal: roll < conversion && Boolean(shooter),
+            saved: roll >= conversion && Boolean(keeper),
+          });
           if (roll < conversion) scoreGoal(s, t.m, shooter);
           else if (keeper) {
             contributions[keeper.id].saves++;
@@ -303,7 +313,17 @@ export function simulateVersus(
         // With an available keeper, rolls below .31 fail; without one, below .27 fail.
         xg[s] += gk && available[other(s)].has(gk.id) ? 0.69 : 0.73;
         const roll = rnd();
-        diagnostics?.onOpportunity?.({ minute: t.m, side: s, bigChance: true, xg: gk && available[other(s)].has(gk.id) ? 0.69 : 0.73, conversion: gk && available[other(s)].has(gk.id) ? 0.69 : 0.73, goal: roll >= (gk && available[other(s)].has(gk.id) ? 0.31 : 0.27), saved: Boolean(gk && available[other(s)].has(gk.id)) && (roll < 0.2 || (roll >= 0.27 && roll < 0.31)) });
+        diagnostics?.onOpportunity?.({
+          minute: t.m,
+          side: s,
+          bigChance: true,
+          xg: gk && available[other(s)].has(gk.id) ? 0.69 : 0.73,
+          conversion: gk && available[other(s)].has(gk.id) ? 0.69 : 0.73,
+          goal: roll >= (gk && available[other(s)].has(gk.id) ? 0.31 : 0.27),
+          saved:
+            Boolean(gk && available[other(s)].has(gk.id)) &&
+            (roll < 0.2 || (roll >= 0.27 && roll < 0.31)),
+        });
         if (roll < 0.2 && gk && available[other(s)].has(gk.id)) {
           contributions[gk.id].saves++;
           add(t.m, "save", "🧤", other(s), `Incredible save! ${gk.name} claws it away.`, gk.id);
@@ -328,7 +348,19 @@ export function simulateVersus(
         const shooter = chemOverride ? pickScorer(s) : undefined;
         const roll = rnd();
         const conversion = chemOverride ? traitConversion(conv, shooter ?? null, keeper) : conv;
-        diagnostics?.onOpportunity?.({ minute: t.m, side: s, bigChance: false, xg: conv, conversion, goal: roll < conversion && (chemOverride ? Boolean(shooter) : outfield(squads[s]).some(([, p]) => available[s].has(p.id))), saved: Boolean(keeper) && roll >= conversion && roll < 0.45 });
+        diagnostics?.onOpportunity?.({
+          minute: t.m,
+          side: s,
+          bigChance: false,
+          xg: conv,
+          conversion,
+          goal:
+            roll < conversion &&
+            (chemOverride
+              ? Boolean(shooter)
+              : outfield(squads[s]).some(([, p]) => available[s].has(p.id))),
+          saved: Boolean(keeper) && roll >= conversion && roll < 0.45,
+        });
         if (roll < conversion) scoreGoal(s, t.m, shooter);
         else if (keeper && roll < 0.45) {
           contributions[keeper.id].saves++;
