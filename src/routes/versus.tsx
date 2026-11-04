@@ -1385,6 +1385,49 @@ function VersusEnd({
         )}
       </div>
 
+      <Section title="Match Stats">
+        {(() => {
+          const s = matchStats(result);
+          const rows: [string, (t: TeamStats) => string | number][] = [
+            ["Score", (t) => t.goals],
+            ["Shots", (t) => t.shots],
+            ["xG", (t) => t.xg.toFixed(2)],
+            ["Saves", (t) => t.saves],
+            ["Yellow cards", (t) => t.yellow],
+            ["Red cards", (t) => t.red],
+          ];
+          return (
+            <div className="space-y-1 rounded-md border border-gold/30 px-3 py-2 text-sm tabular-nums">
+              {rows.map(([label, f]) => (
+                <div key={label} className="flex items-center">
+                  <span className="w-12 font-display text-gold">{f(s.us)}</span>
+                  <span className="flex-1 text-center text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+                    {label}
+                  </span>
+                  <span className="w-12 text-right font-display text-gold">{f(s.them)}</span>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+        {(() => {
+          const lines = commentary(result, {
+            usRating: rating,
+            themRating: oppStrength.rating,
+            messiOnUs: Object.values(mySquad).some((p) => p?.name.includes("Messi")),
+          });
+          return lines.length ? (
+            <div className="mt-3 space-y-1">
+              {lines.map((l) => (
+                <p key={l} className="text-[12px] italic text-foreground/75">
+                  🎙️ {l}
+                </p>
+              ))}
+            </div>
+          ) : null;
+        })()}
+      </Section>
+
       <Section title="Man of the Match">
         <div className="flex items-center gap-3 rounded-md border border-gold/40 px-3 py-3">
           {(() => {
@@ -1414,15 +1457,24 @@ function VersusEnd({
 
       <Section title="Match Timeline">
         <div className="space-y-1.5">
-          {result.events
-            .filter((e) => e.kind !== "info")
-            .map((e, i) => (
-              <div key={i} className="flex gap-3 text-[12px] text-foreground/80">
-                <span className="w-8 shrink-0 font-display text-gold">{e.minute}'</span>
-                <span>{e.icon}</span>
-                <span className="flex-1 leading-snug">{e.text}</span>
-              </div>
-            ))}
+          {timelineItems(result).map((e, i) => (
+            <div
+              key={i}
+              className={
+                e.tone === "goal" || e.tone === "penalty"
+                  ? "flex gap-3 rounded-md border border-gold/50 bg-gold/10 px-2 py-1.5 text-[13px] font-semibold text-foreground"
+                  : e.tone === "red"
+                    ? "flex gap-3 rounded-md border border-destructive/60 px-2 py-1.5 text-[12px] text-foreground"
+                    : e.tone === "phase"
+                      ? "flex gap-3 border-y border-border/60 py-1.5 text-[11px] uppercase tracking-[0.2em] text-gold"
+                      : "flex gap-3 px-2 text-[12px] text-foreground/75"
+              }
+            >
+              <span className="w-8 shrink-0 font-display text-gold">{e.minute}'</span>
+              <span>{e.icon}</span>
+              <span className="flex-1 leading-snug">{e.text}</span>
+            </div>
+          ))}
         </div>
       </Section>
 
