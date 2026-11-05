@@ -1416,6 +1416,9 @@ function VersusEnd({
             usRating: rating,
             themRating: oppStrength.rating,
             messiOnUs: Object.values(mySquad).some((p) => p?.name.includes("Messi")),
+            usPlayers: Object.values(mySquad).flatMap((p) => (p ? [{ id: p.id, name: p.name }] : [])),
+            seed: room.id,
+            generation: room.generation ?? 0,
           });
           return lines.length ? (
             <div className="mt-3 space-y-1">
