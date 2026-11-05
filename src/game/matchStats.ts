@@ -1,4 +1,5 @@
 import type { MatchEvent, MatchResult } from "./engine";
+import { COMMENTARY_LIBRARY, type CommentaryEntry } from "./commentaryLibrary";
 
 /** Presentation-only reading of the authoritative simulated events. Never re-simulates. */
 export type TeamSide = "us" | "them";
@@ -165,12 +166,6 @@ const RULES: Rule[] = [
     when: (c) => c.r.won && c.s.them.xg - c.s.us.xg >= 1,
   },
   {
-    id: "mourinho1",
-    priority: 75,
-    line: "A 1-0 win. This has Mourinho written all over it.",
-    when: (c) => c.r.won && c.r.us === 1 && c.r.them === 0,
-  },
-  {
     id: "mourinho2",
     priority: 74,
     line: "Mourinho says, 'Respect.'",
@@ -225,12 +220,6 @@ const RULES: Rule[] = [
     when: (c) => c.r.them === 3,
   },
   {
-    id: "arteta",
-    priority: 58,
-    line: "Get the light bulbs ready. Mikel Arteta wants to talk.",
-    when: (c) => c.r.them >= 3 && c.s.them.shots >= 8,
-  },
-  {
     id: "admire",
     priority: 55,
     line: "Their keeper had a night to remember — save after save.",
@@ -242,9 +231,45 @@ export interface CommentaryInput {
   usRating: number;
   themRating: number;
   messiOnUs: boolean;
+  /** Authoritative match XI for the current user's side (from room picks). */
+  usPlayers?: { id: string; name: string }[];
+  /** Shared by host and joiner: room id + generation. */
+  seed?: string;
+  generation?: number;
 }
 
-/** Deterministic: pure function of authoritative result. Max 2 lines, no repeats. */
+const hash = (t: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
+const isRonaldo = (n: string) => n.includes("Cristiano Ronaldo");
+
+/** Exact-scoreline quote, rotated by generation so successive rematches don't repeat. */
+export function scorelineQuote(
+  us: number,
+  them: number,
+  seed: string,
+  generation: number,
+  avoidGroup: string | null,
+): CommentaryEntry | null {
+  const score = `${us}-${them}`;
+  const pool = COMMENTARY_LIBRARY.filter(
+    (e) => e.enabled && e.trigger_type === "scoreline" && e.scoreline === score,
+  );
+  if (!pool.length) return null;
+  const forced = pool.find((e) => e.priority >= 70);
+  if (forced && forced.cooldown_group !== avoidGroup) return forced;
+  // Stride 3 is coprime with the 10-entry pools: 10 consecutive generations never repeat.
+  const base = hash(`${seed}|${score}`) + generation * 3;
+  for (let k = 0; k < pool.length; k++) {
+    const e = pool[(base + k) % pool.length];
+    if (e.cooldown_group !== avoidGroup) return e;
+  }
+  return null;
+}
+
+/** Deterministic: pure function of authoritative result + shared seed. Max 2 lines, distinct angles. */
 export function commentary(r: MatchResult, inp: CommentaryInput): string[] {
   const s = matchStats(r);
   const goals = r.events.filter((e) => GOAL_KINDS.has(e.kind));
@@ -274,8 +299,35 @@ export function commentary(r: MatchResult, inp: CommentaryInput): string[] {
     blewTwoGoalLead: maxDiff >= 2 && !r.won,
     cameBackFromTwo: minDiff <= -2 && r.won,
   };
-  return RULES.filter((rule) => rule.when(ctx))
-    .sort((a, b) => b.priority - a.priority)
-    .slice(0, 2)
-    .map((rule) => rule.line);
+  const players = inp.usPlayers ?? [];
+  const ronaldoIds = new Set(players.filter((p) => isRonaldo(p.name)).map((p) => p.id));
+  const flags = {
+    none: true,
+    ronaldo_in_squad_us: ronaldoIds.size > 0,
+    ronaldo_scored_us: goals.some(
+      (g) => g.side === "us" && g.playerId !== undefined && ronaldoIds.has(g.playerId),
+    ),
+    messi_in_squad_us: inp.messiOnUs || players.some((p) => p.name.includes("Lionel Messi")),
+    defensive_collapse: margin <= -3, // explicit fallback: lost by 3+
+  };
+  const resultOk = (c: CommentaryEntry["result_condition"]) =>
+    c === "any" || (c === "big_win" ? margin >= 3 : c === "big_loss" ? margin <= -3 : true);
+  const specials: { line: string; priority: number; group: string }[] = [
+    ...COMMENTARY_LIBRARY.filter(
+      (e) =>
+        e.enabled &&
+        e.trigger_type === "special" &&
+        resultOk(e.result_condition) &&
+        e.required_events.every((k) => flags[k]),
+    ).map((e) => ({ line: e.quote, priority: e.priority, group: e.cooldown_group })),
+    ...RULES.filter((rule) => rule.when(ctx)).map((rule) => ({
+      line: rule.line,
+      priority: rule.priority,
+      group: rule.id === "messi" ? "messi" : rule.id,
+    })),
+  ].sort((a, b) => b.priority - a.priority);
+  const top = specials[0];
+  const sl = scorelineQuote(r.us, r.them, inp.seed ?? "", inp.generation ?? 0, top?.group ?? null);
+  // One special (no stacked jokes about the same event) + one scoreline angle.
+  return [top?.line, sl?.quote].filter((l): l is string => Boolean(l) && l !== undefined);
 }
