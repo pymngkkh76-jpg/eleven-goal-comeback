@@ -265,9 +265,11 @@ export function scorelineQuote(
   const rest = special ? pool.filter((e) => e !== special) : pool;
   if (special && (h + generation) % 3 === 0 && special.cooldown_group !== avoidGroup)
     return special;
-  // Stride 1 over the pool: consecutive rematches never repeat; full cycle before any repeat.
+  // Advance only on generations that used the rest pool: full cycle before any repeat.
+  let step = generation;
+  if (special) for (let j = 0; j < generation; j++) if ((h + j) % 3 === 0) step--;
   for (let k = 0; k < rest.length; k++) {
-    const e = rest[(h + generation + k) % rest.length];
+    const e = rest[(h + step + k) % rest.length];
     if (e.cooldown_group !== avoidGroup) return e;
   }
   return special && special.cooldown_group !== avoidGroup ? special : null;
