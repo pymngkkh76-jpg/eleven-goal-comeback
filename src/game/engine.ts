@@ -1,17 +1,7 @@
 import { TEAMS, type Player, type Pos, type Team, type Tier } from "./data";
 
 export type SlotId =
-  | "GK"
-  | "LB"
-  | "LCB"
-  | "RCB"
-  | "RB"
-  | "LCM"
-  | "CDM"
-  | "RCM"
-  | "LW"
-  | "ST"
-  | "RW";
+  | "GK" | "LB" | "LCB" | "RCB" | "RB" | "LCM" | "CDM" | "RCM" | "LW" | "ST" | "RW";
 
 /** Permanent 4-3-3 Holding. */
 export const SLOTS: { id: SlotId; label: string; accepts: Pos[]; x: number; y: number }[] = [
@@ -90,20 +80,16 @@ export function isEssentialFor(
   if (usedNames.has(p.name)) return false;
   const pool = teams.flatMap((t) => t.players).filter((x) => !usedNames.has(x.name));
   return SLOTS.filter((s) => !squad[s.id]).some(
-    (s) => accepts(s.id, p) && pool.every((x) => x.name === p.name || !accepts(s.id, x)),
+    (s) =>
+      accepts(s.id, p) && pool.every((x) => x.name === p.name || !accepts(s.id, x)),
   );
 }
 
 /** Feasibility check for a whole candidate draft (used by UCL team selection). */
-export const draftFeasible = (teams: Team[]) =>
-  canFill(
-    teams,
-    SLOTS.map((s) => s.id),
-    new Set(),
-  );
+export const draftFeasible = (teams: Team[]) => canFill(teams, SLOTS.map((s) => s.id), new Set());
 
-const rnd = <T>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
-const shuffle = <T>(arr: T[]) => [...arr].sort(() => Math.random() - 0.5);
+const rnd = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = <T,>(arr: T[]) => [...arr].sort(() => Math.random() - 0.5);
 
 function pick(pool: Team[], n: number, used: Set<string>) {
   const out: Team[] = [];
@@ -192,8 +178,8 @@ export function strengthOf(squad: Squad): Strength {
  *   176-185  draws, narrow wins, extra time / penalties common
  *   186-200  mostly successful comebacks, occasional narrow failure
  */
-const RAW_FLOOR = 95; // a careless XI in practice
-const RAW_CEIL = 165; // near-perfect draft: elite ratings + deep nationality links
+const RAW_FLOOR = 95;   // a careless XI in practice
+const RAW_CEIL = 165;   // near-perfect draft: elite ratings + deep nationality links
 
 /**
  * Hidden internal strength on the 120-200 scale the bands are defined on,
@@ -225,8 +211,7 @@ const BANDS: { at: number; us: number; them: number }[] = [
 export function outcomeProfile(score: number): { us: number; them: number } {
   const s = Math.max(BANDS[0].at, Math.min(BANDS[BANDS.length - 1].at, score));
   for (let i = 0; i < BANDS.length - 1; i++) {
-    const a = BANDS[i],
-      b = BANDS[i + 1];
+    const a = BANDS[i], b = BANDS[i + 1];
     if (s <= b.at) {
       const t = (s - a.at) / (b.at - a.at);
       return { us: a.us + (b.us - a.us) * t, them: a.them + (b.them - a.them) * t };
@@ -239,18 +224,8 @@ export function outcomeProfile(score: number): { us: number; them: number } {
 /* ---------- match simulation ---------- */
 
 export type EventKind =
-  | "goal"
-  | "pen-goal"
-  | "pen-miss"
-  | "yellow"
-  | "red"
-  | "second-yellow"
-  | "save"
-  | "own-goal"
-  | "free-kick"
-  | "long-range"
-  | "post"
-  | "info";
+  | "goal" | "pen-goal" | "pen-miss" | "yellow" | "red" | "second-yellow"
+  | "save" | "own-goal" | "free-kick" | "long-range" | "post" | "info";
 
 export interface MatchEvent {
   minute: number;
@@ -293,44 +268,16 @@ export interface MatchResult {
 }
 
 const OPPONENTS = [
-  "Ronaldinho",
-  "Zinedine Zidane",
-  "Andriy Shevchenko",
-  "Ruud van Nistelrooy",
-  "Alessandro Del Piero",
-  "Raúl",
-  "Rivaldo",
-  "Michael Owen",
-  "Luís Figo",
-  "Pavel Nedvěd",
-  "Hernán Crespo",
-  "Fernando Morientes",
-  "Clarence Seedorf",
-  "Roberto Baggio",
-  "David Trezeguet",
-  "Samuel Eto'o",
-  "Thierry Henry",
-  "Wayne Rooney",
-  "Sergio Agüero",
-  "Robin van Persie",
-  "Zlatan Ibrahimović",
-  "Antoine Griezmann",
-  "Luis Suárez",
-  "Neymar",
-  "Edinson Cavani",
-  "Robert Lewandowski",
-  "Kylian Mbappé",
-  "Vinícius Júnior",
+  "Ronaldinho", "Zinedine Zidane", "Andriy Shevchenko", "Ruud van Nistelrooy", "Alessandro Del Piero",
+  "Raúl", "Rivaldo", "Michael Owen", "Luís Figo", "Pavel Nedvěd", "Hernán Crespo", "Fernando Morientes",
+  "Clarence Seedorf", "Roberto Baggio", "David Trezeguet", "Samuel Eto'o", "Thierry Henry",
+  "Wayne Rooney", "Sergio Agüero", "Robin van Persie", "Zlatan Ibrahimović", "Antoine Griezmann",
+  "Luis Suárez", "Neymar", "Edinson Cavani", "Robert Lewandowski", "Kylian Mbappé", "Vinícius Júnior",
 ];
 
 const poisson = (lambda: number) => {
-  let l = Math.exp(-lambda),
-    k = 0,
-    p = 1;
-  do {
-    k++;
-    p *= Math.random();
-  } while (p > l);
+  let l = Math.exp(-lambda), k = 0, p = 1;
+  do { k++; p *= Math.random(); } while (p > l);
   return k - 1;
 };
 
@@ -356,13 +303,7 @@ const weightedPick = (
 const pickScorer = (squad: Squad, available: Set<string>) => {
   const entries = outfield(squad).filter(([, p]) => available.has(p.id));
   return weightedPick(entries, (id, p) => {
-    const attack = ["ST", "LW", "RW"].includes(id)
-      ? 5
-      : ["LCM", "RCM"].includes(id)
-        ? 2.2
-        : id === "CDM"
-          ? 1
-          : 0.7;
+    const attack = ["ST", "LW", "RW"].includes(id) ? 5 : ["LCM", "RCM"].includes(id) ? 2.2 : id === "CDM" ? 1 : 0.7;
     return attack * (p.ovr - 60);
   });
 };
@@ -370,15 +311,7 @@ const pickScorer = (squad: Squad, available: Set<string>) => {
 const pickAssist = (squad: Squad, available: Set<string>, scorerId: string) => {
   const entries = outfield(squad).filter(([, p]) => available.has(p.id) && p.id !== scorerId);
   return weightedPick(entries, (id, p) => {
-    const creative = ["LW", "RW"].includes(id)
-      ? 4
-      : ["LCM", "RCM"].includes(id)
-        ? 3.5
-        : id === "ST"
-          ? 2
-          : id === "CDM"
-            ? 1.2
-            : 1;
+    const creative = ["LW", "RW"].includes(id) ? 4 : ["LCM", "RCM"].includes(id) ? 3.5 : id === "ST" ? 2 : id === "CDM" ? 1.2 : 1;
     return creative * (p.ovr - 60);
   });
 };
@@ -386,14 +319,7 @@ const pickAssist = (squad: Squad, available: Set<string>, scorerId: string) => {
 const pickFouler = (squad: Squad, available: Set<string>, booked: Set<string>) => {
   const entries = outfield(squad).filter(([, p]) => available.has(p.id));
   return weightedPick(entries, (id, p) => {
-    const base =
-      id === "CDM"
-        ? 4
-        : ["LCM", "RCM"].includes(id)
-          ? 3
-          : ["LB", "RB", "LCB", "RCB"].includes(id)
-            ? 3
-            : 1;
+    const base = id === "CDM" ? 4 : ["LCM", "RCM"].includes(id) ? 3 : ["LB", "RB", "LCB", "RCB"].includes(id) ? 3 : 1;
     // an already-booked player lives on the edge
     return base * (booked.has(p.id) ? 1.25 : 1);
   });
@@ -418,16 +344,13 @@ export function simulateMatch(squad: Squad): MatchResult {
   const s = strengthOf(squad).value;
   const profile = outcomeProfile(teamScore(squad));
   const events: MatchEvent[] = [];
-  let us = 0,
-    them = 0;
+  let us = 0, them = 0;
   let momentum = 0;
   const oppGoals: Record<string, number[]> = {};
   const ourGoals: Record<string, number[]> = {};
   const contributions: Record<string, Contribution> = {};
   const all = Object.values(squad) as Player[];
-  all.forEach(
-    (p) => (contributions[p.id] = { goals: 0, assists: 0, yellow: 0, red: false, saves: 0 }),
-  );
+  all.forEach((p) => (contributions[p.id] = { goals: 0, assists: 0, yellow: 0, red: false, saves: 0 }));
   const gk = squad.GK;
   const available = new Set(all.map((p) => p.id));
   const booked = new Set<string>();
@@ -435,14 +358,7 @@ export function simulateMatch(squad: Squad): MatchResult {
   const straightRedAllowed = Math.random() < 0.015; // ~1.5% of matches
   let redsShown = 0;
 
-  const add = (
-    minute: number,
-    kind: EventKind,
-    icon: string,
-    side: MatchEvent["side"],
-    text: string,
-    playerId?: string,
-  ) => {
+  const add = (minute: number, kind: EventKind, icon: string, side: MatchEvent["side"], text: string, playerId?: string) => {
     events.push({ minute, kind, icon, side, text, us, them, playerId });
   };
 
@@ -454,9 +370,7 @@ export function simulateMatch(squad: Squad): MatchResult {
     const usLambda = profile.us * (span / 90) * (1 + momentum * 0.12) * menPenalty;
     const themLambda = profile.them * (span / 90) * (1 - momentum * 0.08) * (2 - menPenalty);
     const minutes = (n: number) =>
-      Array.from({ length: n }, () => from + 1 + Math.floor(Math.random() * span)).sort(
-        (a, b) => a - b,
-      );
+      Array.from({ length: n }, () => from + 1 + Math.floor(Math.random() * span)).sort((a, b) => a - b);
 
     const timeline: { m: number; who: "us" | "them" | "card" }[] = [];
     minutes(poisson(usLambda)).forEach((m) => timeline.push({ m, who: "us" }));
@@ -475,36 +389,11 @@ export function simulateMatch(squad: Squad): MatchResult {
         us++;
         contributions[p.id].goals++;
         (ourGoals[p.name] ??= []).push(t.m);
-        const assist =
-          roll > 0.31 && Math.random() < 0.62 ? pickAssist(squad, available, p.id) : null;
+        const assist = roll > 0.31 && Math.random() < 0.62 ? pickAssist(squad, available, p.id) : null;
         if (assist) contributions[assist.id].assists++;
-        if (roll < 0.08)
-          add(
-            t.m,
-            "pen-goal",
-            "⚽",
-            "us",
-            `${p.name} sends the keeper the wrong way from the spot.`,
-            p.id,
-          );
-        else if (roll < 0.16)
-          add(
-            t.m,
-            "free-kick",
-            "🎯",
-            "us",
-            `${p.name} curls a free kick over the wall and in!`,
-            p.id,
-          );
-        else if (roll < 0.26)
-          add(
-            t.m,
-            "long-range",
-            "💥",
-            "us",
-            `${p.name} lets fly from 25 yards — unstoppable!`,
-            p.id,
-          );
+        if (roll < 0.08) add(t.m, "pen-goal", "⚽", "us", `${p.name} sends the keeper the wrong way from the spot.`, p.id);
+        else if (roll < 0.16) add(t.m, "free-kick", "🎯", "us", `${p.name} curls a free kick over the wall and in!`, p.id);
+        else if (roll < 0.26) add(t.m, "long-range", "💥", "us", `${p.name} lets fly from 25 yards — unstoppable!`, p.id);
         else
           add(
             t.m,
@@ -520,32 +409,13 @@ export function simulateMatch(squad: Squad): MatchResult {
         const roll = Math.random();
         if (roll < 0.24 && gk) {
           if (contributions[gk.id]) contributions[gk.id].saves++;
-          add(
-            t.m,
-            "save",
-            "🧤",
-            "them",
-            SAVE_TEXT[Math.floor(Math.random() * SAVE_TEXT.length)](gk.name).slice(2).trim(),
-            gk.id,
-          );
+          add(t.m, "save", "🧤", "them", SAVE_TEXT[Math.floor(Math.random() * SAVE_TEXT.length)](gk.name).slice(2).trim(), gk.id);
           continue;
         }
-        if (roll < 0.31) {
-          add(t.m, "post", "🪵", "them", `Off the post — inches from a killer away goal.`);
-          continue;
-        }
+        if (roll < 0.31) { add(t.m, "post", "🪵", "them", `Off the post — inches from a killer away goal.`); continue; }
         if (roll < 0.37) {
           if (gk && contributions[gk.id]) contributions[gk.id].saves++;
-          add(
-            t.m,
-            "pen-miss",
-            "❌",
-            "them",
-            gk
-              ? `Penalty saved! ${gk.name} guesses right and keeps the dream alive.`
-              : `Penalty missed!`,
-            gk?.id,
-          );
+          add(t.m, "pen-miss", "❌", "them", gk ? `Penalty saved! ${gk.name} guesses right and keeps the dream alive.` : `Penalty missed!`, gk?.id);
           momentum = Math.min(2, momentum + 1);
           continue;
         }
@@ -565,14 +435,7 @@ export function simulateMatch(squad: Squad): MatchResult {
           available.delete(p.id);
           contributions[p.id].red = true;
           redsShown++;
-          add(
-            t.m,
-            "red",
-            "🟥",
-            "us",
-            `Straight red for ${p.name} — a reckless lunge. Ten men chasing a miracle.`,
-            p.id,
-          );
+          add(t.m, "red", "🟥", "us", `Straight red for ${p.name} — a reckless lunge. Ten men chasing a miracle.`, p.id);
           momentum = Math.max(-2, momentum - 2);
         } else if (booked.has(p.id) && Math.random() < 0.04 * redQuota) {
           available.delete(p.id);
@@ -580,35 +443,14 @@ export function simulateMatch(squad: Squad): MatchResult {
           contributions[p.id].yellow++;
           contributions[p.id].red = true;
           redsShown++;
-          add(
-            t.m,
-            "second-yellow",
-            "🟨🟥",
-            "us",
-            `Second yellow for ${p.name} — sent off. Down to ten.`,
-            p.id,
-          );
+          add(t.m, "second-yellow", "🟨🟥", "us", `Second yellow for ${p.name} — sent off. Down to ten.`, p.id);
           momentum = Math.max(-2, momentum - 1);
         } else if (booked.has(p.id)) {
-          add(
-            t.m,
-            "info",
-            "😬",
-            "us",
-            `${p.name} escapes a second yellow — the referee opts for a final warning.`,
-            p.id,
-          );
+          add(t.m, "info", "😬", "us", `${p.name} escapes a second yellow — the referee opts for a final warning.`, p.id);
         } else {
           booked.add(p.id);
           contributions[p.id].yellow++;
-          add(
-            t.m,
-            "yellow",
-            "🟨",
-            "us",
-            `${p.name} goes into the book for a cynical challenge.`,
-            p.id,
-          );
+          add(t.m, "yellow", "🟨", "us", `${p.name} goes into the book for a cynical challenge.`, p.id);
         }
       }
     }
@@ -623,14 +465,7 @@ export function simulateMatch(squad: Squad): MatchResult {
     us++;
     contributions[gk.id].goals++;
     (ourGoals[gk.name] ??= []).push(90);
-    add(
-      90,
-      "goal",
-      "⚽",
-      "us",
-      `${gk.name} is up for the corner — and the goalkeeper heads it in! Unbelievable scenes.`,
-      gk.id,
-    );
+    add(90, "goal", "⚽", "us", `${gk.name} is up for the corner — and the goalkeeper heads it in! Unbelievable scenes.`, gk.id);
   }
 
   add(90, "info", "⏱️", "neutral", "Full time in the second leg.");
@@ -648,30 +483,27 @@ export function simulateMatch(squad: Squad): MatchResult {
 
   if (agg() === 5) {
     add(120, "info", "🎯", "neutral", "It all comes down to penalties.");
-    let u = 0,
-      t = 0;
+    let u = 0, t = 0;
     const conv = 0.68 + s * 0.18;
     for (let i = 0; i < 5; i++) {
       if (Math.random() < conv) u++;
       if (Math.random() < 0.75) t++;
     }
-    while (u === t) {
-      if (Math.random() < conv) u++;
-      if (Math.random() < 0.75) t++;
-    }
+    while (u === t) { if (Math.random() < conv) u++; if (Math.random() < 0.75) t++; }
     shootout = { us: u, them: t, won: u > t };
     if (gk) contributions[gk.id].saves += Math.max(0, 5 - t);
   }
 
   const won = agg() > 5 || (shootout ? shootout.won : false);
   const motm =
-    all.slice().sort((a, b) => {
-      const ca = contributions[a.id],
-        cb = contributions[b.id];
-      const score = (c: Contribution, p: Player) =>
-        c.goals * 10 + c.assists * 6 + c.saves * 2.5 - c.yellow - (c.red ? 12 : 0) + p.ovr / 20;
-      return score(cb, b) - score(ca, a);
-    })[0] ?? all[0];
+    all
+      .slice()
+      .sort((a, b) => {
+        const ca = contributions[a.id], cb = contributions[b.id];
+        const score = (c: Contribution, p: Player) =>
+          c.goals * 10 + c.assists * 6 + c.saves * 2.5 - c.yellow - (c.red ? 12 : 0) + p.ovr / 20;
+        return score(cb, b) - score(ca, a);
+      })[0] ?? all[0];
 
   const toLines = (rec: Record<string, number[]>): ScorerLine[] =>
     Object.entries(rec)
@@ -696,34 +528,16 @@ export function simulateMatch(squad: Squad): MatchResult {
 
 export function outcomeCopy(res: MatchResult) {
   const agg = res.us - res.them;
-  if (res.won && res.shootout)
-    return { title: "Nerves Of Steel", sub: "Twelve yards from oblivion. They held their nerve." };
-  if (res.won && res.extraTime)
-    return {
-      title: "Miracle Under The Lights",
-      sub: "Extra time. Extra legend. Football will not forget this.",
-    };
-  if (res.won)
-    return {
-      title: rnd(["Football Immortality", "Against All Odds", "Comeback Complete"]),
-      sub: "Five goals down. Eleven names carved into history.",
-    };
-  if (res.shootout)
-    return {
-      title: "Agony From The Spot",
-      sub: "They came all this way to fall at the final kick.",
-    };
+  if (res.won && res.shootout) return { title: "Nerves Of Steel", sub: "Twelve yards from oblivion. They held their nerve." };
+  if (res.won && res.extraTime) return { title: "Miracle Under The Lights", sub: "Extra time. Extra legend. Football will not forget this." };
+  if (res.won) return { title: rnd(["Football Immortality", "Against All Odds", "Comeback Complete"]), sub: "Five goals down. Eleven names carved into history." };
+  if (res.shootout) return { title: "Agony From The Spot", sub: "They came all this way to fall at the final kick." };
   if (agg === 5) return { title: "So Near", sub: "Level on aggregate, and still it slipped away." };
   if (agg >= 3) return { title: "Heartbreak", sub: "A glorious night that ended one push short." };
-  if (agg >= 1)
-    return { title: "Cruel Ending", sub: "Pride restored. The tie was always out of reach." };
+  if (agg >= 1) return { title: "Cruel Ending", sub: "Pride restored. The tie was always out of reach." };
   if (agg >= -1) return { title: "Reality Check", sub: "The deficit was too heavy to carry." };
-  if (agg >= -3)
-    return { title: "Outclassed", sub: "The visitors never looked like letting it slip." };
-  return {
-    title: "Total Humiliation",
-    sub: "A night the supporters will try very hard to forget.",
-  };
+  if (agg >= -3) return { title: "Outclassed", sub: "The visitors never looked like letting it slip." };
+  return { title: "Total Humiliation", sub: "A night the supporters will try very hard to forget." };
 }
 
 export const TAGLINES = [
