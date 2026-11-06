@@ -263,7 +263,8 @@ export function scorelineQuote(
   // High-priority line (1-0 Xavi/Mou) gets every 3rd rematch, others rotate in between.
   const special = pool.find((e) => e.priority >= 70);
   const rest = special ? pool.filter((e) => e !== special) : pool;
-  if (special && (h + generation) % 3 === 0 && special.cooldown_group !== avoidGroup) return special;
+  if (special && (h + generation) % 3 === 0 && special.cooldown_group !== avoidGroup)
+    return special;
   // Stride 1 over the pool: consecutive rematches never repeat; full cycle before any repeat.
   for (let k = 0; k < rest.length; k++) {
     const e = rest[(h + generation + k) % rest.length];
