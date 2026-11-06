@@ -55,9 +55,13 @@ describe("match stats", () => {
   });
   it("Messi heavy-defeat line needs Messi and a 3+ goal loss", () => {
     const loss = res([], 0, 3, false);
-    expect(commentary(loss, { usRating: 85, themRating: 85, messiOnUs: true }).join()).toContain(
-      "8-2",
-    );
+    expect(
+      commentary(loss, {
+        usRating: 85,
+        themRating: 85,
+        usPlayers: [{ id: "m", name: "Lionel Messi" }],
+      }).join(),
+    ).toContain("8-2");
     expect(
       commentary(loss, { usRating: 85, themRating: 85, messiOnUs: false }).join(),
     ).not.toContain("8-2");

@@ -103,7 +103,7 @@ interface Ctx {
   margin: number;
   usRating: number;
   themRating: number;
-  messiLost: boolean;
+  messiInSquad: boolean;
   lateWinner: boolean;
   blewTwoGoalLead: boolean;
   cameBackFromTwo: boolean;
@@ -127,7 +127,7 @@ const RULES: Rule[] = [
     id: "bag",
     priority: 90,
     line: "The opposition had the points in the bag. Unfortunately, they forgot to close the bag.",
-    when: (c) => c.r.won && c.blewTwoGoalLead === false && c.cameBackFromTwo,
+    when: (c) => c.cameBackFromTwo, // cameBackFromTwo already implies a win
   },
   {
     id: "fergie",
@@ -145,7 +145,7 @@ const RULES: Rule[] = [
     id: "messi",
     priority: 85,
     line: "A heavy defeat with Messi in the team. That scoreline is giving us some serious 8-2 flashbacks.",
-    when: (c) => c.messiLost,
+    when: (c) => c.messiInSquad && c.margin <= -3,
   },
   {
     id: "squander",
@@ -230,7 +230,8 @@ const RULES: Rule[] = [
 export interface CommentaryInput {
   usRating: number;
   themRating: number;
-  messiOnUs: boolean;
+  /** Deprecated/ignored: Messi presence is derived from usPlayers only. */
+  messiOnUs?: boolean;
   /** Authoritative match XI for the current user's side (from room picks). */
   usPlayers?: { id: string; name: string }[];
   /** Shared by host and joiner: room id + generation. */
@@ -258,15 +259,20 @@ export function scorelineQuote(
     (e) => e.enabled && e.trigger_type === "scoreline" && e.scoreline === score,
   );
   if (!pool.length) return null;
-  const forced = pool.find((e) => e.priority >= 70);
-  if (forced && forced.cooldown_group !== avoidGroup) return forced;
-  // Stride 3 is coprime with the 10-entry pools: 10 consecutive generations never repeat.
-  const base = hash(`${seed}|${score}`) + generation * 3;
-  for (let k = 0; k < pool.length; k++) {
-    const e = pool[(base + k) % pool.length];
+  const h = hash(`${seed}|${score}`);
+  // High-priority line (1-0 Xavi/Mou) gets every 3rd rematch, others rotate in between.
+  const special = pool.find((e) => e.priority >= 70);
+  const rest = special ? pool.filter((e) => e !== special) : pool;
+  if (special && (h + generation) % 3 === 0 && special.cooldown_group !== avoidGroup)
+    return special;
+  // Advance only on generations that used the rest pool: full cycle before any repeat.
+  let step = generation;
+  if (special) for (let j = 0; j < generation; j++) if ((h + j) % 3 === 0) step--;
+  for (let k = 0; k < rest.length; k++) {
+    const e = rest[(h + step + k) % rest.length];
     if (e.cooldown_group !== avoidGroup) return e;
   }
-  return null;
+  return special && special.cooldown_group !== avoidGroup ? special : null;
 }
 
 /** Deterministic: pure function of authoritative result + shared seed. Max 2 lines, distinct angles. */
@@ -287,7 +293,6 @@ export function commentary(r: MatchResult, inp: CommentaryInput): string[] {
     margin,
     usRating: inp.usRating,
     themRating: inp.themRating,
-    messiLost: inp.messiOnUs && margin <= -3,
     lateWinner: Boolean(
       r.won &&
       !r.shootout &&
@@ -296,6 +301,8 @@ export function commentary(r: MatchResult, inp: CommentaryInput): string[] {
       last.minute >= 88 &&
       last.us - last.them === 1,
     ),
+    messiInSquad: (inp.usPlayers ?? []).some((p) => p.name.includes("Lionel Messi")),
+    // Only from recorded goal events' running score — never inferred from final score.
     blewTwoGoalLead: maxDiff >= 2 && !r.won,
     cameBackFromTwo: minDiff <= -2 && r.won,
   };
@@ -307,7 +314,7 @@ export function commentary(r: MatchResult, inp: CommentaryInput): string[] {
     ronaldo_scored_us: goals.some(
       (g) => g.side === "us" && g.playerId !== undefined && ronaldoIds.has(g.playerId),
     ),
-    messi_in_squad_us: inp.messiOnUs || players.some((p) => p.name.includes("Lionel Messi")),
+    messi_in_squad_us: ctx.messiInSquad,
     defensive_collapse: margin <= -3, // explicit fallback: lost by 3+
   };
   const resultOk = (c: CommentaryEntry["result_condition"]) =>
