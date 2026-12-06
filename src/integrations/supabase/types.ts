@@ -23,13 +23,14 @@ export type Database = {
           username: string
           username_key: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           motm_name: string
           motm_nation: string
           username: string
-          username_key?: string | null
+          username_key?: never
         }
         Update: {
           created_at?: string
@@ -37,7 +38,7 @@ export type Database = {
           motm_name?: string
           motm_nation?: string
           username?: string
-          username_key?: string | null
+          username_key?: never
         }
         Relationships: []
       }
@@ -50,6 +51,7 @@ export type Database = {
           motm_nation: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           appearance_count?: number
           first_recorded_at?: string
@@ -90,6 +92,7 @@ export type Database = {
           legend_name_key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           comeback_count?: number
           created_at?: string
@@ -134,6 +137,7 @@ export type Database = {
           room_id: string
           winner_player: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           generation?: number
@@ -198,6 +202,7 @@ export type Database = {
           round: number
           slot: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id: string
@@ -235,6 +240,7 @@ export type Database = {
           star_nation: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           appearance_count?: number
           first_recorded_at?: string
@@ -278,6 +284,7 @@ export type Database = {
           updated_at: string
           wins: number
         }
+        ComputedFields: never
         Insert: {
           best_streak?: number
           created_at?: string
@@ -330,9 +337,10 @@ export type Database = {
           rematch_requests: number
           started_at: string | null
           status: string
-          team_ids: Json
+          team_ids: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -350,7 +358,7 @@ export type Database = {
           rematch_requests?: number
           started_at?: string | null
           status?: string
-          team_ids?: Json
+          team_ids?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -370,7 +378,7 @@ export type Database = {
           rematch_requests?: number
           started_at?: string | null
           status?: string
-          team_ids?: Json
+          team_ids?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
