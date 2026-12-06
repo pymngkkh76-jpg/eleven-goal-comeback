@@ -15,6 +15,13 @@
       "when": 1793595891712,
       "tag": "0001_repair_rematch_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796578165326,
+      "tag": "0002_mp_shootouts",
+      "breakpoints": true
     }
   ]
 }

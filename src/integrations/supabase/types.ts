@@ -383,6 +383,90 @@ export type Database = {
         }
         Relationships: []
       }
+      mp_shootout_choices: {
+        Row: {
+          created_at: string
+          direction: string
+          generation: number
+          kick_index: number
+          room_id: string
+          side: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          direction: string
+          generation: number
+          kick_index: number
+          room_id: string
+          side: string
+        }
+        Update: {
+          created_at?: string
+          direction?: string
+          generation?: number
+          kick_index?: number
+          room_id?: string
+          side?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_shootout_choices_room_id_generation_fkey"
+            columns: ["room_id", "generation"]
+            isOneToOne: false
+            referencedRelation: "mp_shootouts"
+            referencedColumns: ["room_id", "generation"]
+          },
+        ]
+      }
+      mp_shootouts: {
+        Row: {
+          created_at: string
+          first_side: string
+          generation: number
+          guest_takers: Json | null
+          host_takers: Json | null
+          kick_count: number
+          kicks: NonNullable<Json>
+          room_id: string
+          updated_at: string
+          winner: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          first_side: string
+          generation: number
+          guest_takers?: Json | null
+          host_takers?: Json | null
+          kick_count?: number
+          kicks?: NonNullable<Json>
+          room_id: string
+          updated_at?: string
+          winner?: string | null
+        }
+        Update: {
+          created_at?: string
+          first_side?: string
+          generation?: number
+          guest_takers?: Json | null
+          host_takers?: Json | null
+          kick_count?: number
+          kicks?: NonNullable<Json>
+          room_id?: string
+          updated_at?: string
+          winner?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_shootouts_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "mp_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

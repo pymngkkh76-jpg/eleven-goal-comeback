@@ -161,6 +161,15 @@ export const recordMatchServer = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const client = await admin();
+    // A drawn match is settled by its interactive shootout: the stored winner wins.
+    const { data: shootout } = await client
+      .from("mp_shootouts")
+      .select("winner")
+      .eq("room_id", data.room)
+      .eq("generation", data.generation)
+      .maybeSingle();
+    if (shootout && !shootout.winner) throw new Error("Shootout still in progress.");
+    if (shootout?.winner) data.winner = shootout.winner as "host" | "guest";
     const { data: result, error } = await client.rpc("mp_record_generation", {
       _room: data.room,
       _generation: data.generation,
