@@ -60,11 +60,6 @@ export interface SimulationDiagnostics {
   onOpportunity?: (opportunity: OpportunityObservation) => void;
 }
 
-export interface VersusOptions {
-  /** Friend Mode settles a level match through its persisted interactive shootout. */
-  interactiveShootout?: boolean;
-}
-
 export interface VersusEvent {
   minute: number;
   kind: EventKind;
@@ -136,7 +131,6 @@ export function simulateVersus(
   seed: number,
   chemOverride?: { home: number; away: number } | null,
   diagnostics?: SimulationDiagnostics,
-  options?: VersusOptions,
 ): VersusResult {
   const rnd = mulberry32(seed);
   const scoreHome = chemOverride ? 120 + 80 * uclStrengthOf(home).value : teamScore(home);
@@ -430,7 +424,7 @@ export function simulateVersus(
     add(120, "info", "⏱️", "neutral", "End of extra time.");
   }
 
-  if (home_ === away_ && !options?.interactiveShootout) {
+  if (home_ === away_) {
     add(120, "info", "🎯", "neutral", "It all comes down to penalties.");
     // Keep the mode's chemistry source through penalties: in UCL mode the
     // override supplies career-connection chemistry, never nationality.

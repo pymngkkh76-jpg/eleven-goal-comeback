@@ -50,14 +50,7 @@ function endedLevel(mode: string, room: string, generation: number, squads: { ho
   if (Object.keys(squads.host).length !== 11 || Object.keys(squads.guest).length !== 11) return false;
   const chems =
     mode === "ucl" ? { home: uclStrengthOf(squads.host).chem, away: uclStrengthOf(squads.guest).chem } : null;
-  const v = simulateVersus(
-    squads.host,
-    squads.guest,
-    seedFrom(`${room}:${generation}`),
-    chems,
-    undefined,
-    { interactiveShootout: true },
-  );
+  const v = simulateVersus(squads.host, squads.guest, seedFrom(`${room}:${generation}`), chems);
   return v.home === v.away;
 }
 
