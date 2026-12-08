@@ -38,4 +38,33 @@ describe.each([
       expect(v.homeXg).toBeGreaterThanOrEqual(0);
     }
   });
+
+  it("keeps the normal match score and xG while deferring tied friend-match penalties", () => {
+    const tied = Array.from({ length: 1200 }, (_, index) => {
+      const seed = index + 1;
+      const result = simulateVersus(home, away, seed, chem);
+      return result.home === result.away && result.shootout ? { seed, result } : null;
+    }).find((entry) => entry !== null);
+    expect(tied).not.toBeNull();
+    if (!tied) return;
+
+    const interactive = simulateVersus(
+      home,
+      away,
+      tied.seed,
+      chem,
+      undefined,
+      { interactiveShootout: true },
+    );
+    const regularEvents = tied.result.events.filter((event) => event.text !== "It all comes down to penalties.");
+    expect(interactive).toMatchObject({
+      home: tied.result.home,
+      away: tied.result.away,
+      homeXg: tied.result.homeXg,
+      awayXg: tied.result.awayXg,
+      extraTime: tied.result.extraTime,
+      shootout: undefined,
+    });
+    expect(interactive.events).toEqual(regularEvents);
+  });
 });

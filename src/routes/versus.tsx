@@ -44,9 +44,15 @@ import {
 } from "@/game/versus";
 import {
   createRoom,
+  clearActiveRoom,
+  fetchShootout,
   fetchPicks,
   fetchRoom,
   fetchSnapshot,
+  getActiveRoomId,
+  lockShootoutChoice,
+  lockShootoutTakers,
+  rememberActiveRoom,
   rematch,
   getDeviceId,
   getDisplayName,
@@ -59,6 +65,7 @@ import {
   type Pick,
   type Room,
 } from "@/lib/multiplayer";
+import { other, takerSlot, TAKERS, type ShootSide, type ShootoutView } from "@/game/shootout";
 import {
   fetchMyPlayer,
   recordMatch,
@@ -95,7 +102,7 @@ const KICKOFF_SECONDS = 10;
 const MS_PER_MINUTE = 100;
 const FULL_TIME_HOLD_MS = 1800;
 
-type Stage = "menu" | "lobby" | "draft" | "review" | "match" | "end";
+type Stage = "menu" | "lobby" | "draft" | "review" | "match" | "shootout" | "end";
 
 function squadFrom(picks: Pick[]): Squad {
   const squad: Squad = {};
@@ -117,6 +124,7 @@ function Versus() {
   const [device, setDevice] = useState("");
   const [perm, setPerm] = useState<RivalPlayer | null>(null);
   const [permLoaded, setPermLoaded] = useState(false);
+  const [roomRestoreLoaded, setRoomRestoreLoaded] = useState(false);
   const generationRef = useRef(0);
   generationRef.current = room?.generation ?? 0;
   const activeRoomRef = useRef(room?.id);
@@ -156,6 +164,36 @@ function Versus() {
   }, []);
 
   useEffect(() => {
+    if (!device) return;
+    let active = true;
+    const roomId = getActiveRoomId();
+    if (!roomId) {
+      setRoomRestoreLoaded(true);
+      return () => {
+        active = false;
+      };
+    }
+    void fetchSnapshot(roomId)
+      .then((snapshot) => {
+        if (!active) return;
+        if (!snapshot || snapshot.room.status === "closed") {
+          clearActiveRoom(roomId);
+          return;
+        }
+        setRoom(snapshot.room);
+        setPicks(snapshot.picks);
+        setStage(snapshot.room.status === "waiting" ? "lobby" : "draft");
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) setRoomRestoreLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [device]);
+
+  useEffect(() => {
     if (!room) return;
     const unsub = subscribeRoom(
       room.id,
@@ -172,6 +210,7 @@ function Versus() {
   useEffect(() => {
     if (!room) return;
     if (room.status === "closed") {
+      clearActiveRoom(room.id);
       setError("This room has closed.");
       setRoom(null);
       setPicks([]);
@@ -187,7 +226,7 @@ function Versus() {
     priorGeneration.current = room?.generation ?? 0;
   }, [room?.generation]);
 
-  if (!permLoaded) {
+  if (!permLoaded || !roomRestoreLoaded) {
     return (
       <Shell>
         <p className="text-[10px] uppercase tracking-[0.3em] text-muted-foreground">Loading…</p>
@@ -232,6 +271,7 @@ function Versus() {
           setError(null);
           const res = await createRoom(name, mode);
           if (res.error) return setError(res.error);
+          rememberActiveRoom(res.room!.id);
           setRoom(res.room!);
           setPicks([]);
           setStage("lobby");
@@ -240,6 +280,7 @@ function Versus() {
           setError(null);
           const res = await joinRoom(code, name);
           if (res.error) return setError(res.error);
+          rememberActiveRoom(res.room!.id);
           setRoom(res.room!);
           await refresh(res.room!.id);
           setStage(res.room!.status === "drafting" ? "draft" : "lobby");
@@ -271,6 +312,7 @@ function Versus() {
           setStage("draft");
         }}
         onLeave={() => {
+          clearActiveRoom(room.id);
           void rematch(room, "leave");
           setRoom(null);
           setStage("menu");
@@ -697,6 +739,7 @@ function DraftRoom({
   const revealedRef = useRef(-1);
   const [picking, setPicking] = useState<Player | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [shootoutOutcome, setShootoutOutcome] = useState<ShootoutView | null>(null);
 
   // Reveal both selections the moment the round completes.
   useEffect(() => {
@@ -773,9 +816,30 @@ function DraftRoom({
     // UCL mode feeds the hidden career-connection chemistry into the same
     // 120-200 strength pipeline instead of nationality chemistry.
     const chems = ucl ? { home: uclStrengthOf(h).chem, away: uclStrengthOf(g).chem } : null;
-    return simulateVersus(h, g, seedFrom(`${room.id}:${room.generation}`), chems);
+    return simulateVersus(h, g, seedFrom(`${room.id}:${room.generation}`), chems, undefined, {
+      interactiveShootout: true,
+    });
   }, [draftKey, room.id, room.generation, ucl]);
   const result = useMemo(() => (versus ? fromPerspective(versus, me) : null), [versus, me]);
+  const completedVersus = useMemo(() => {
+    if (!versus) return null;
+    if (versus.home !== versus.away) return versus;
+    if (!shootoutOutcome?.winner) return null;
+    const winner: Side = shootoutOutcome.winner === "host" ? "home" : "away";
+    return {
+      ...versus,
+      shootout: {
+        home: shootoutOutcome.score.host,
+        away: shootoutOutcome.score.guest,
+        winner,
+      },
+      winner,
+    };
+  }, [versus, shootoutOutcome]);
+  const endResult = useMemo(
+    () => (completedVersus ? fromPerspective(completedVersus, me) : null),
+    [completedVersus, me],
+  );
 
   // Shared kickoff moment: 10 seconds after the final pick landed, which both
   // devices read from the same database timestamp.
@@ -835,17 +899,37 @@ function DraftRoom({
         myName={myName}
         oppName={oppName}
         ucl={ucl}
-        onDone={() => setStage("end")}
+        onDone={() => setStage(versus && versus.home === versus.away ? "shootout" : "end")}
       />
     );
   }
 
-  if (stage === "end" && result && versus) {
+  if (stage === "shootout" && versus) {
+    return (
+      <PenaltyShootout
+        room={room}
+        mySide={me === "home" ? "host" : "guest"}
+        myName={myName}
+        oppName={oppName}
+        hostSquad={hostSquad}
+        guestSquad={guestSquad}
+        homeScore={versus.home}
+        awayScore={versus.away}
+        ucl={ucl}
+        onContinue={(view) => {
+          setShootoutOutcome(view);
+          setStage("end");
+        }}
+      />
+    );
+  }
+
+  if (stage === "end" && endResult && completedVersus) {
     return (
       <VersusEnd
         room={room}
         onRefresh={onPicked}
-        result={result}
+        result={endResult}
         mySquad={mySquad}
         oppSquad={oppSquad}
         myName={myName}
@@ -860,11 +944,11 @@ function DraftRoom({
           guestDevice: room.guest_device,
           hostName: room.host_name,
           guestName: room.guest_name ?? "Opponent",
-          hostScore: versus.home,
-          guestScore: versus.away,
-          winner: versus.winner === "home" ? "host" : "guest",
-          hostStar: starOf(hostSquad, versus.contributions),
-          guestStar: starOf(guestSquad, versus.contributions),
+          hostScore: completedVersus.home,
+          guestScore: completedVersus.away,
+          winner: completedVersus.winner === "home" ? "host" : "guest",
+          hostStar: starOf(hostSquad, completedVersus.contributions),
+          guestStar: starOf(guestSquad, completedVersus.contributions),
         }}
       />
     );
@@ -1051,6 +1135,350 @@ function DraftRoom({
           </div>
         </div>
       )}
+    </Shell>
+  );
+}
+
+const DIRECTION_OPTIONS = [
+  { value: "L", label: "LEFT" },
+  { value: "C", label: "CENTRE" },
+  { value: "R", label: "RIGHT" },
+] as const;
+
+function PenaltyShootout({
+  room,
+  mySide,
+  myName,
+  oppName,
+  hostSquad,
+  guestSquad,
+  homeScore,
+  awayScore,
+  ucl = false,
+  onContinue,
+}: {
+  room: Room;
+  mySide: ShootSide;
+  myName: string;
+  oppName: string;
+  hostSquad: Squad;
+  guestSquad: Squad;
+  homeScore: number;
+  awayScore: number;
+  ucl?: boolean;
+  onContinue: (view: ShootoutView) => void;
+}) {
+  const [view, setView] = useState<ShootoutView | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const busyRef = useRef(false);
+  const requestId = useRef(0);
+
+  const applyReply = useCallback((reply: Awaited<ReturnType<typeof fetchShootout>>) => {
+    setError(reply.error ?? reply.rejected ?? null);
+    if (!reply.view) return;
+    setView(reply.view);
+    setSelected((current) => reply.view?.myTakers ?? current);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (busyRef.current) return;
+    const request = ++requestId.current;
+    const reply = await fetchShootout(room.id, room.generation);
+    if (request === requestId.current && !busyRef.current) applyReply(reply);
+  }, [applyReply, room.generation, room.id]);
+
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => void refresh(), 2500);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
+  const act = useCallback(
+    async (operation: () => Promise<Awaited<ReturnType<typeof fetchShootout>>>) => {
+      if (busyRef.current) return;
+      busyRef.current = true;
+      setBusy(true);
+      const request = ++requestId.current;
+      const reply = await operation();
+      if (request === requestId.current) applyReply(reply);
+      busyRef.current = false;
+      setBusy(false);
+    },
+    [applyReply],
+  );
+
+  const playersById = useMemo(() => {
+    const players = [...Object.values(hostSquad), ...Object.values(guestSquad)].filter(
+      (player): player is Player => player !== undefined,
+    );
+    return new Map(players.map((player) => [player.id, player]));
+  }, [guestSquad, hostSquad]);
+  const mySquad = mySide === "host" ? hostSquad : guestSquad;
+  const myPlayers = (Object.values(mySquad) as Array<Player | undefined>).filter(
+    (player): player is Player => player !== undefined,
+  );
+  const myTakerOrder = view?.myTakers ?? selected;
+  const lockedOrder = view?.myTakers;
+  const opponentOnline = view?.oppOnline ?? false;
+  const winnerName = view?.winner
+    ? view.winner === mySide
+      ? myName
+      : oppName
+    : null;
+
+  const toggleTaker = (playerId: string) => {
+    setSelected((current) => {
+      if (current.includes(playerId)) return current.filter((id) => id !== playerId);
+      return current.length < TAKERS ? [...current, playerId] : current;
+    });
+  };
+
+  if (!view) {
+    return (
+      <Shell ucl={ucl}>
+        <div className="glass-card rounded-xl p-6 text-center">
+          <p className="text-[10px] uppercase tracking-[0.35em] text-gold">Penalty shootout</p>
+          <p className="mt-3 text-sm text-foreground/75">
+            {error ?? "Connecting to the saved shootout…"}
+          </p>
+        </div>
+      </Shell>
+    );
+  }
+
+  const sideLabel = (side: ShootSide) => (side === mySide ? myName : oppName);
+  const currentTakerId = view.takers?.[view.kicker]?.[takerSlot(view.nextIndex)];
+  const currentTaker = currentTakerId ? playersById.get(currentTakerId) : undefined;
+  const defendingKeeper =
+    view.kicker === "host" ? guestSquad.GK : hostSquad.GK;
+  const myTurnAsKicker = view.kicker === mySide;
+  const latestKick = view.kicks[view.kicks.length - 1];
+
+  return (
+    <Shell ucl={ucl}>
+      <div className="animate-screen space-y-5">
+        <div className="text-center">
+          <p className="text-[10px] uppercase tracking-[0.4em] text-gold-soft/75">
+            {view.winner ? "Shootout complete" : "The decisive kicks"}
+          </p>
+          <h1 className="text-gradient-gold mt-2 font-display text-3xl font-black">
+            PENALTY SHOOTOUT
+          </h1>
+          <p className="mt-2 text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+            After extra time · first kick: {sideLabel(view.first)}
+          </p>
+        </div>
+
+        <div className="glass-card rounded-xl p-4 text-center">
+          <p className="text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
+            Match finished level · {homeScore} – {awayScore}
+          </p>
+          <p className="text-gradient-gold mt-1 font-display text-4xl font-bold tabular-nums">
+            {view.score.host} – {view.score.guest}
+          </p>
+          <p className="mt-1 text-[9px] uppercase tracking-[0.3em] text-gold-soft/75">
+            Penalty score · Host – Guest
+          </p>
+          {(["host", "guest"] as const).map((side) => {
+            const taken = view.kicks.filter((kick) => kick.side === side);
+            const markers = Math.max(TAKERS, taken.length);
+            return (
+              <div key={side} className="mt-4 flex items-center gap-3 text-left">
+                <span className="w-20 shrink-0 truncate text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
+                  {sideLabel(side)}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {Array.from({ length: markers }, (_, index) => {
+                    const kick = taken[index];
+                    return (
+                      <span
+                        key={`${side}-${index}`}
+                        aria-label={`${sideLabel(side)} penalty ${index + 1}: ${kick ? (kick.goal ? "goal" : "saved") : "not taken"}`}
+                        className={`flex size-6 items-center justify-center rounded-full border text-[11px] ${
+                          kick
+                            ? kick.goal
+                              ? "border-gold bg-gold/20 text-gold"
+                              : "border-border bg-background/60 text-muted-foreground"
+                            : "border-border/50 text-muted-foreground/50"
+                        }`}
+                      >
+                        {kick ? (kick.goal ? "✓" : "×") : "·"}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {latestKick && (
+          <div className="animate-pop rounded-lg border border-gold/45 bg-gold/10 px-4 py-3 text-center">
+            <p className="text-[9px] uppercase tracking-[0.32em] text-gold">
+              Kick {latestKick.index + 1} · {latestKick.goal ? "GOAL" : "SAVED"}
+            </p>
+            <p className="mt-1 font-display text-lg font-bold">
+              {playersById.get(latestKick.taker)?.name ?? "Penalty taker"}
+              <span className="px-2 text-muted-foreground">vs</span>
+              {(latestKick.side === "host" ? guestSquad.GK : hostSquad.GK)?.name ?? "Goalkeeper"}
+            </p>
+            <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-foreground/65">
+              Shot {latestKick.shot} · Keeper {latestKick.save}
+            </p>
+          </div>
+        )}
+
+        {winnerName ? (
+          <div className="glass-card rounded-xl border border-gold/50 p-5 text-center">
+            <p className="text-[9px] uppercase tracking-[0.35em] text-gold">Winner</p>
+            <p className="text-gradient-gold mt-2 font-display text-2xl font-black">{winnerName}</p>
+            <Button
+              className="btn-gold mt-5 w-full py-4 uppercase"
+              onClick={() => onContinue(view)}
+            >
+              View Match Result
+            </Button>
+          </div>
+        ) : !lockedOrder ? (
+          <div className="glass-card rounded-xl p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold">Choose your five takers</h2>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+                  Tap in kicking order · {selected.length}/{TAKERS}
+                </p>
+              </div>
+              <span className="text-sm font-bold text-gold">{selected.length}/{TAKERS}</span>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {myPlayers.map((player) => {
+                const order = selected.indexOf(player.id);
+                return (
+                  <button
+                    key={player.id}
+                    type="button"
+                    aria-pressed={order >= 0}
+                    disabled={busy || (selected.length >= TAKERS && order < 0)}
+                    onClick={() => toggleTaker(player.id)}
+                    className={`flex min-w-0 items-center gap-3 rounded-md border px-3 py-3 text-left transition-colors ${
+                      order >= 0
+                        ? "border-gold/60 bg-gold/10 text-foreground"
+                        : "border-border/60 bg-background/30 text-foreground/75"
+                    } disabled:opacity-45`}
+                  >
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-gold/40 font-display text-xs text-gold">
+                      {order >= 0 ? order + 1 : "·"}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{player.name}</span>
+                    <Rating value={player.ovr} />
+                  </button>
+                );
+              })}
+            </div>
+            <Button
+              className="btn-gold mt-4 w-full py-4 uppercase"
+              disabled={selected.length !== TAKERS || !opponentOnline || busy}
+              onClick={() =>
+                void act(() => lockShootoutTakers(room.id, room.generation, selected))
+              }
+            >
+              Lock penalty order
+            </Button>
+            {!opponentOnline && (
+              <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                Waiting for {oppName} to reconnect. No kicks can proceed while either manager is away.
+              </p>
+            )}
+          </div>
+        ) : !view.takers ? (
+          <div className="glass-card rounded-xl p-5 text-center">
+            <h2 className="font-display text-lg font-bold">Your order is locked</h2>
+            <p className="mt-2 text-sm text-foreground/70">
+              {myTakerOrder
+                .map((id, index) => `${index + 1}. ${playersById.get(id)?.name ?? "Player"}`)
+                .join(" · ")}
+            </p>
+            <p className="mt-3 text-[10px] uppercase tracking-[0.25em] text-muted-foreground">
+              {opponentOnline ? `Waiting for ${oppName} to lock their five.` : `${oppName} is offline; shootout paused.`}
+            </p>
+          </div>
+        ) : (
+          <div className="glass-card rounded-xl p-5">
+            <div className="text-center">
+              <p className="text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
+                Kick {view.nextIndex + 1} · {sideLabel(view.kicker)} to take it
+              </p>
+              <h2 className="mt-2 font-display text-xl font-bold">
+                {currentTaker?.name ?? "Penalty kick"}
+              </h2>
+              <p className="mt-1 text-[11px] text-foreground/70">
+                {myTurnAsKicker ? "Choose your shot direction" : `Choose where ${myName}'s goalkeeper dives`}
+                {defendingKeeper ? ` · ${defendingKeeper.name}` : ""}
+              </p>
+            </div>
+            <div className="mt-5 grid grid-cols-3 gap-2">
+              {DIRECTION_OPTIONS.map((direction) => (
+                <Button
+                  key={direction.value}
+                  variant="outline"
+                  disabled={!opponentOnline || busy || view.myChoice !== null || Boolean(view.winner)}
+                  onClick={() =>
+                    void act(() =>
+                      lockShootoutChoice(
+                        room.id,
+                        room.generation,
+                        view.nextIndex,
+                        direction.value,
+                      ),
+                    )
+                  }
+                  className="h-auto min-h-14 border-gold/40 font-display text-xs font-bold tracking-[0.14em] text-foreground hover:bg-gold/10"
+                >
+                  {direction.label}
+                </Button>
+              ))}
+            </div>
+            <p className="mt-4 text-center text-[11px] text-gold-soft/85">
+              {!opponentOnline
+                ? `Shootout paused — ${oppName} is offline.`
+                : view.myChoice
+                  ? "Your choice is locked. Waiting for the other manager."
+                  : view.oppLocked
+                    ? "The other manager has locked in. Your direction stays hidden until you choose."
+                    : "Both managers choose together. Neither direction is revealed early."}
+            </p>
+            {error && <p className="mt-2 text-center text-[11px] text-destructive">{error}</p>}
+          </div>
+        )}
+
+        {view.kicks.length > 0 && (
+          <div className="glass-card rounded-xl p-4">
+            <p className="mb-3 text-[9px] uppercase tracking-[0.3em] text-muted-foreground">
+              Revealed kicks
+            </p>
+            <div className="space-y-2">
+              {view.kicks.map((kick) => (
+                <div
+                  key={kick.index}
+                  className="flex items-center gap-3 rounded-md border border-border/50 bg-background/30 px-3 py-2 text-sm"
+                >
+                  <span className="w-10 shrink-0 font-display text-xs text-gold">{kick.index + 1}.</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {playersById.get(kick.taker)?.name ?? "Penalty taker"} · {sideLabel(kick.side)}
+                  </span>
+                  <span className={kick.goal ? "shrink-0 text-gold" : "shrink-0 text-muted-foreground"}>
+                    {kick.goal ? "GOAL" : "SAVED"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {error && <p className="text-center text-[11px] text-destructive">{error}</p>}
+      </div>
     </Shell>
   );
 }

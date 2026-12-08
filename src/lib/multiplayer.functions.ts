@@ -168,6 +168,8 @@ export const recordMatchServer = createServerFn({ method: "POST" })
       .eq("room_id", data.room)
       .eq("generation", data.generation)
       .maybeSingle();
+    if (data.hostScore === data.guestScore && !shootout?.winner)
+      throw new Error("The drawn match still needs a completed penalty shootout.");
     if (shootout && !shootout.winner) throw new Error("Shootout still in progress.");
     if (shootout?.winner) data.winner = shootout.winner as "host" | "guest";
     const { data: result, error } = await client.rpc("mp_record_generation", {

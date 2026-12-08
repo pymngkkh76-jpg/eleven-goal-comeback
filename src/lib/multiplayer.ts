@@ -1,5 +1,6 @@
 import { getDeviceId } from "@/lib/legends";
 import type { SlotId } from "@/game/engine";
+import type { Dir, ShootoutView } from "@/game/shootout";
 import {
   createRoomServer,
   joinRoomServer,
@@ -8,6 +9,11 @@ import {
   submitPickServer,
   rematchServer,
 } from "@/lib/multiplayer.functions";
+import {
+  shootoutChooseServer,
+  shootoutStateServer,
+  shootoutTakersServer,
+} from "@/lib/shootout.functions";
 
 export interface Room {
   id: string;
@@ -35,6 +41,22 @@ export interface Pick {
 }
 
 const NAME_KEY = "comeback.display_name";
+const ACTIVE_ROOM_KEY = "comeback.active_room";
+
+export function rememberActiveRoom(roomId: string) {
+  if (typeof window !== "undefined") localStorage.setItem(ACTIVE_ROOM_KEY, roomId);
+}
+
+export function getActiveRoomId(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(ACTIVE_ROOM_KEY);
+}
+
+export function clearActiveRoom(roomId?: string) {
+  if (typeof window === "undefined") return;
+  if (!roomId || localStorage.getItem(ACTIVE_ROOM_KEY) === roomId)
+    localStorage.removeItem(ACTIVE_ROOM_KEY);
+}
 
 export function getDisplayName(): string {
   if (typeof window === "undefined") return "";
@@ -179,6 +201,71 @@ export async function fetchSnapshot(roomId: string): Promise<{ room: Room; picks
   return snapshot
     ? { room: normalize(snapshot.room as unknown as Room), picks: snapshot.picks as Pick[] }
     : null;
+}
+
+export interface ShootoutReply {
+  view: ShootoutView | null;
+  oppOnline: boolean;
+  rejected?: string;
+  error?: string;
+}
+
+function shootoutReply(raw: unknown): ShootoutReply {
+  const data = raw as {
+    view?: ShootoutView;
+    oppOnline?: boolean;
+    rejected?: string;
+  };
+  return {
+    view: data.view ?? null,
+    oppOnline: Boolean(data.oppOnline),
+    ...(data.rejected ? { rejected: data.rejected } : {}),
+  };
+}
+
+const shootoutFailure = (): ShootoutReply => ({
+  view: null,
+  oppOnline: false,
+  error: "Connection interrupted. Your shootout progress is saved; reconnect to continue.",
+});
+
+export async function fetchShootout(room: string, generation: number): Promise<ShootoutReply> {
+  try {
+    return shootoutReply(
+      await shootoutStateServer({ data: { room, device: getDeviceId(), generation } }),
+    );
+  } catch {
+    return shootoutFailure();
+  }
+}
+
+export async function lockShootoutTakers(
+  room: string,
+  generation: number,
+  takers: string[],
+): Promise<ShootoutReply> {
+  try {
+    return shootoutReply(
+      await shootoutTakersServer({ data: { room, device: getDeviceId(), generation, takers } }),
+    );
+  } catch {
+    return shootoutFailure();
+  }
+}
+
+export async function lockShootoutChoice(
+  room: string,
+  generation: number,
+  kick: number,
+  dir: Dir,
+): Promise<ShootoutReply> {
+  try {
+    return shootoutReply(
+      await shootoutChooseServer({ data: { room, device: getDeviceId(), generation, kick, dir } }),
+    );
+  } catch {
+    return shootoutFailure();
+  }
 }
 export async function rematch(
   room: Room,
