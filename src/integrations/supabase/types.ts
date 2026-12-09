@@ -121,6 +121,96 @@ export type Database = {
         }
         Relationships: []
       }
+      mp_live_penalties: {
+        Row: {
+          attack_side: string
+          created_at: string
+          event_index: number
+          event_kind: string
+          generation: number
+          minute: number
+          outcome: string | null
+          resolved_at: string | null
+          room_id: string
+          taker_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attack_side: string
+          created_at?: string
+          event_index: number
+          event_kind: string
+          generation: number
+          minute: number
+          outcome?: string | null
+          resolved_at?: string | null
+          room_id: string
+          taker_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          attack_side?: string
+          created_at?: string
+          event_index?: number
+          event_kind?: string
+          generation?: number
+          minute?: number
+          outcome?: string | null
+          resolved_at?: string | null
+          room_id?: string
+          taker_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_live_penalties_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "mp_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mp_live_penalty_choices: {
+        Row: {
+          created_at: string
+          direction: string
+          event_index: number
+          generation: number
+          room_id: string
+          side: string
+          taker_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          direction: string
+          event_index: number
+          generation: number
+          room_id: string
+          side: string
+          taker_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          direction?: string
+          event_index?: number
+          generation?: number
+          room_id?: string
+          side?: string
+          taker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mp_live_penalty_choices_room_id_generation_event_index_fkey"
+            columns: ["room_id", "generation", "event_index"]
+            isOneToOne: false
+            referencedRelation: "mp_live_penalties"
+            referencedColumns: ["room_id", "generation", "event_index"]
+          },
+        ]
+      }
       mp_matches: {
         Row: {
           created_at: string
