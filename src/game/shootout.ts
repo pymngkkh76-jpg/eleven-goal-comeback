@@ -6,7 +6,10 @@
 export type Dir = "L" | "C" | "R";
 export type ShootSide = "host" | "guest";
 export const DIRS: Dir[] = ["L", "C", "R"];
-export const TAKERS = 5;
+/** Every manager orders the whole XI; the order repeats once all eleven have kicked. */
+export const TAKERS = 11;
+/** Standard regulation kicks per team before sudden death. */
+export const REGULATION = 5;
 
 export interface Kick {
   index: number;
@@ -47,9 +50,9 @@ export function tally(kicks: Kick[]) {
 
 export function winnerOf(kicks: Kick[]): ShootSide | null {
   const t = tally(kicks);
-  if (t.hostTaken <= TAKERS && t.guestTaken <= TAKERS) {
-    const leftH = TAKERS - t.hostTaken;
-    const leftG = TAKERS - t.guestTaken;
+  if (t.hostTaken <= REGULATION && t.guestTaken <= REGULATION) {
+    const leftH = REGULATION - t.hostTaken;
+    const leftG = REGULATION - t.guestTaken;
     if (t.host > t.guest + leftG) return "host";
     if (t.guest > t.host + leftH) return "guest";
     if (leftH > 0 || leftG > 0) return null;
@@ -60,7 +63,7 @@ export function winnerOf(kicks: Kick[]): ShootSide | null {
 }
 
 export function validTakers(ids: unknown, squadIds: string[]): string[] | null {
-  if (!Array.isArray(ids) || ids.length !== TAKERS) return null;
+  if (squadIds.length !== TAKERS || !Array.isArray(ids) || ids.length !== TAKERS) return null;
   const set = new Set(ids);
   if (set.size !== TAKERS || !ids.every((id) => typeof id === "string" && squadIds.includes(id)))
     return null;
@@ -132,4 +135,14 @@ export function viewFor(state: ShootoutState, me: ShootSide): ShootoutView {
     score: { host: t.host, guest: t.guest },
     winner: winnerOf(state.kicks),
   };
+}
+
+
+/** Default kicking order: forwards, midfielders, defenders, then the goalkeeper. */
+export const DEFAULT_ORDER_SLOTS = ["ST", "LW", "RW", "LCM", "RCM", "CDM", "LB", "RB", "LCB", "RCB", "GK"] as const;
+export function defaultOrder(squad: Partial<Record<string, { id: string }>>): string[] {
+  return DEFAULT_ORDER_SLOTS.flatMap((slot) => {
+    const p = squad[slot];
+    return p ? [p.id] : [];
+  });
 }

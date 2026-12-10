@@ -12,3 +12,5 @@
 4. [done] Consolidated UCL update: card connection badges (×N, ×0 hidden), XI + Club Cores panel in draft, reveal crest lookup, UCL-aware penalties, stale copy removed, obsolete 3-arg mp_create_room dropped (migration, 4-arg kept), lint/typecheck clean.
 5. [done] Validation pass: two-player UCL draft simulated end to end in preview (join, 11 rounds, reveal crests, live match, no console errors); name-taken validation observed.
 6. [done] Routine security package update (tanstack) at the end.
+
+10. [in progress — paused, credits ran out] Interactive penalties. Done: in-match penalty tables (applied), 11-player order + five-kick/sudden-death rules, rules applying penalty outcomes to the match, private server choose/reveal for in-match penalties. Remaining: update shootout server (11 takers, use settled match score, presence), make match recording use the settled score, the shared goal/keeper screen with animation, pausing playback, order screen with drag-and-drop + Confirm Order, tests, two-browser check.
