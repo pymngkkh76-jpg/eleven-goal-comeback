@@ -161,15 +161,13 @@ export const recordMatchServer = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const client = await admin();
-    // A drawn match is settled by its interactive shootout: the stored winner wins.
-    const { data: shootout } = await client
-      .from("mp_shootouts")
-      .select("winner")
-      .eq("room_id", data.room)
-      .eq("generation", data.generation)
-      .maybeSingle();
-    if (shootout && !shootout.winner) throw new Error("Shootout still in progress.");
-    if (shootout?.winner) data.winner = shootout.winner as "host" | "guest";
+    // Scores and winner are never taken from the browser: they come from the
+    // deterministic match with every interactive penalty and the shootout applied.
+    const { authoritativeFinal } = await import("./penalty.server");
+    const final = await authoritativeFinal(client, data.room, data.generation, data.hostDevice, data.guestDevice);
+    data.hostScore = final.home;
+    data.guestScore = final.away;
+    data.winner = final.winner;
     const { data: result, error } = await client.rpc("mp_record_generation", {
       _room: data.room,
       _generation: data.generation,

@@ -40,12 +40,6 @@ export function applyPenaltyOutcomes(
   const byId: Record<string, Player> = {};
   for (const s of ["home", "away"] as Side[])
     for (const p of Object.values(squads[s])) if (p) byId[p.id] = p;
-  const sideOf = (id: string): Side | null =>
-    Object.values(squads.home).some((p) => p?.id === id)
-      ? "home"
-      : Object.values(squads.away).some((p) => p?.id === id)
-        ? "away"
-        : null;
 
   // 1) Rewrite each settled penalty in place.
   let events: VersusEvent[] = sim.events.map((e, i) => {
@@ -103,7 +97,7 @@ export function applyPenaltyOutcomes(
     if (GOAL_KINDS.has(e.kind) && e.side !== "neutral") {
       if (c) c.goals++;
       const p = e.playerId ? byId[e.playerId] : undefined;
-      if (p) (goals[sideOf(p.id) ?? e.side][p.name] ??= []).push(e.minute);
+      if (p) (goals[e.side][p.name] ??= []).push(e.minute);
     } else if (c && (e.kind === "save" || e.kind === "pen-miss")) c.saves++;
     else if (c && e.kind === "yellow") c.yellow++;
     else if (c && e.kind === "second-yellow") {
